@@ -1,0 +1,11 @@
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+sentence-transformers
+faiss-cpu
+rank-bm25
+pydantic
+streamlit
+matplotlib
