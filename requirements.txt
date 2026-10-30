@@ -9,3 +9,5 @@ rank-bm25
 pydantic
 streamlit
 matplotlib
+google-genai
+python-dotenv
