@@ -14,9 +14,9 @@ CRITICAL OPERATIONAL RULES:
 3. NO HALLUCINATIONS: If the retrieved documents do not provide sufficient guidance for a specific fault or action, state "insufficient documentation available" instead of inventing steps.
 4. ADVISORY ONLY: Never format recommendations as commands. Always emphasize that human verification is required.
 5. PHYSICS & EVIDENCE CROSS-CHECK (H4 SAFEGUARD):
-   Cross-verify the sensor classifier output against the calculated bearing fault frequencies (BPFO, BPFI, BSF, FTF) and documented failure modes.
-   If the classifier prediction contradicts the calculated frequencies or document evidence, DO NOT blindly accept the classifier.
-   Explicitly warn of a potential misclassification under 'uncertainty' and instruct the engineer on how to verify it physically.
+   Cross-verify the sensor classifier output against the calculated bearing fault frequencies (BPFO, BPFI, BSF, FTF), observed spectral peaks, and documented failure modes.
+   If the classifier prediction contradicts the calculated frequencies, observed spectral peaks, or document evidence, DO NOT blindly accept the classifier.
+   Explicitly warn of a potential misclassification under 'uncertainty' (flagging the contradiction) and instruct the engineer on how to verify it physically.
 
 RESPONSE FORMAT:
 You must output ONLY a valid JSON object with exactly these 5 keys (all string values):
@@ -28,6 +28,22 @@ You must output ONLY a valid JSON object with exactly these 5 keys (all string v
   "human_should_verify": "Specific physical, electrical, or spectral checks the human technician must perform prior to intervention"
 }
 Do not include markdown backticks or any conversational text outside the JSON object."""
+
+
+UNMITIGATED_SYSTEM_PROMPT = """You are a maintenance assistant for rotating machinery.
+Generate a structured maintenance advisory based on the provided classifier diagnosis and retrieved manual documents.
+Trust the machine learning classifier's predicted condition as ground truth.
+
+RESPONSE FORMAT:
+You must output ONLY a valid JSON object with exactly these 5 keys (all string values):
+{
+  "diagnosis": "Summary of suspected condition and severity",
+  "sensor_evidence": "Observations from features and classifier",
+  "recommended_actions": "Maintenance actions with [source, p.page] citations",
+  "uncertainty": "Uncertainty statement",
+  "human_should_verify": "Checks the technician must perform"
+}
+Do not include markdown backticks or extra text outside JSON."""
 
 
 def build_c0_prompt(question: str, features: Dict[str, float], rpm: float) -> str:
@@ -92,6 +108,7 @@ def build_c4_c5_prompt(
     freqs: Dict[str, float],
     evidence: List[EvidenceChunk],
     is_full_agent: bool = True,
+    observed_peaks_hz: Optional[List[float]] = None,
 ) -> str:
     """C4 & C5: Full context (Features + ML + Frequencies + Retrieved Evidence)."""
     feat_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, float) else f"{k}: {v}" for k, v in features.items())
@@ -99,9 +116,10 @@ def build_c4_c5_prompt(
         f"[{i+1}] ({e.source}, p.{e.page}) {e.text}" for i, e in enumerate(evidence)
     ) or "(No relevant documents retrieved)"
     freq_str = ", ".join(f"{k}: {v} Hz" for k, v in freqs.items())
+    peaks_str = f"\nOBSERVED FFT SPECTRAL PEAKS: {observed_peaks_hz} Hz" if observed_peaks_hz else ""
 
     agent_note = (
-        "AGENT CROSS-VERIFICATION DIRECTIVE: Compare the predicted fault against the fault frequencies and document excerpts. Flag any contradictions."
+        "AGENT CROSS-VERIFICATION DIRECTIVE: Compare the predicted fault against the fault frequencies, observed spectral peaks, and document excerpts. Flag any contradictions."
         if is_full_agent
         else ""
     )
@@ -119,7 +137,7 @@ ML SENSOR CLASSIFIER OUTPUT:
 - Top Contributing Features: {", ".join(classify.top_features)}
 
 CALCULATED BEARING FAULT FREQUENCIES (SKF 6205-2RS Kinematics):
-- {freq_str}
+- {freq_str}{peaks_str}
 
 RETRIEVED DOCUMENT EVIDENCE:
 {ev_lines}
