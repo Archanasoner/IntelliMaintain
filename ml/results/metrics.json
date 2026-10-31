@@ -1,0 +1,21 @@
+{
+  "random_split": {
+    "train_size": 6229,
+    "test_size": 2670,
+    "accuracy": 0.9734,
+    "macro_f1": 0.9782
+  },
+  "cross_load": {
+    "train_size": 4630,
+    "test_size": 4269,
+    "accuracy": 0.866,
+    "macro_f1": 0.8906
+  },
+  "top_features": {
+    "rms": 0.2259,
+    "fft_band_3": 0.1596,
+    "fft_band_7": 0.1134,
+    "fft_band_2": 0.1014,
+    "fft_band_1": 0.0958
+  }
+}
