@@ -1,14 +1,31 @@
-import re
 from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
 RAW_DIR = Path("data/raw")
 
+# CWRU 48k Drive End file numbers -> (label, fault size in mils, load in HP)
+FILE_INFO = {
+    97: ("normal", 0, 0), 98: ("normal", 0, 1), 99: ("normal", 0, 2), 100: ("normal", 0, 3),
+    109: ("inner_race", 7, 0), 110: ("inner_race", 7, 1), 111: ("inner_race", 7, 2), 112: ("inner_race", 7, 3),
+    174: ("inner_race", 14, 0), 175: ("inner_race", 14, 1), 176: ("inner_race", 14, 2), 177: ("inner_race", 14, 3),
+    213: ("inner_race", 21, 0), 214: ("inner_race", 21, 1), 215: ("inner_race", 21, 2), 216: ("inner_race", 21, 3),
+    122: ("ball", 7, 0), 123: ("ball", 7, 1), 124: ("ball", 7, 2), 125: ("ball", 7, 3),
+    189: ("ball", 14, 0), 190: ("ball", 14, 1), 191: ("ball", 14, 2), 192: ("ball", 14, 3),
+    226: ("ball", 21, 0), 227: ("ball", 21, 1), 228: ("ball", 21, 2), 229: ("ball", 21, 3),
+    135: ("outer_race", 7, 0), 136: ("outer_race", 7, 1), 137: ("outer_race", 7, 2), 138: ("outer_race", 7, 3),
+    201: ("outer_race", 14, 0), 202: ("outer_race", 14, 1), 203: ("outer_race", 14, 2), 204: ("outer_race", 14, 3),
+    238: ("outer_race", 21, 0), 239: ("outer_race", 21, 1), 240: ("outer_race", 21, 2), 241: ("outer_race", 21, 3),
+}
+
 
 def parse_name(path):
-    """B007_1_123 -> ball, size 0.007, load 1, file 123"""
+    """Works for names like B007_1_123.mat and for plain numbers like 112.mat"""
     stem = path.stem
+    if stem.isdigit():
+        file_no = int(stem)
+        label, size, load = FILE_INFO[file_no]
+        return label, size, load, file_no
     parts = stem.split("_")
     file_no = int(parts[-1])
     load = int(parts[-2])
