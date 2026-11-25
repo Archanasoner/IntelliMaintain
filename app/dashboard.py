@@ -7,8 +7,15 @@ Person 4 Deliverable - Features:
 - Human-in-the-Loop Verification & Official Maintenance Work Order Exporter
 - Factorial Ablation Explorer (C0 - C5)
 """
+import sys
 import time
 from pathlib import Path
+
+# Ensure project root is on sys.path for Streamlit execution
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import numpy as np
 import pandas as pd
 import streamlit as st
