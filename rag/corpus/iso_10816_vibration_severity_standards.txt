@@ -1,0 +1,26 @@
+--- DOCUMENT METADATA ---
+SOURCE: General_Condition_Monitoring_Std_ISO10816.pdf
+TITLE: ISO 10816: Mechanical Vibration - Evaluation of Machine Vibration by Measurements on Non-Rotating Parts
+AUTHOR: International Organization for Standardization
+PAGES: 1 to 24
+
+[PAGE 4]
+SECTION: 2.1 Vibration Velocity Overall RMS Evaluation Zones
+ISO 10816-3 specifies vibration severity criteria for industrial machines operating on site in the frequency range 10 Hz to 1000 Hz. For medium-sized electric motors (Class II: 15 kW to 75 kW / 20 to 100 HP, rigid foundation):
+- Zone A (Newly Commissioned): Overall vibration velocity < 1.4 mm/s RMS. Excellent condition.
+- Zone B (Unrestricted Operation): 1.4 mm/s to 2.8 mm/s RMS. Machine is acceptable for long-term continuous operation without maintenance action.
+- Zone C (Restricted Operation / Warning): 2.8 mm/s to 4.5 mm/s RMS. Condition is unsatisfactory for long-term operation. Machine may operate until the next scheduled maintenance outage. Daily trending and spectral monitoring required.
+- Zone D (Dangerous / Alarm): > 4.5 mm/s RMS. Vibration is of sufficient severity to cause immediate structural damage. Immediate machine shutdown and investigation required.
+
+[PAGE 11]
+SECTION: 3.2 Distinguishing Unbalance, Misalignment, and Bearing Defects
+Overall vibration velocity (ISO 10816) measures low-frequency structural issues, while high-frequency acceleration acceleration peak and kurtosis measure bearing impact shocks:
+1. Mass Unbalance: Generates pure 1X rotational speed vibration in radial direction. Peak increases linearly with motor RPM.
+2. Angular / Parallel Misalignment: Generates prominent 1X and 2X rotational speed vibration with strong axial component.
+3. Bearing Degradation: Generates high-frequency non-synchronous impact peaks (BPFO, BPFI, BSF) typically above 100 Hz, with high acceleration crest factors and kurtosis > 4.5, even before overall ISO 10816 velocity enters Zone C.
+
+[PAGE 18]
+SECTION: 4.3 Alarm and Action Limits
+Reliability programs must establish baseline readings for each machine under full operating temperature and load.
+- Alert Limit: 50% increase in baseline vibration velocity, or acceleration kurtosis exceeding 4.0. Action: Initiate weekly vibration logging and acoustic inspection.
+- Danger / Trip Limit: 100% increase over baseline (or entering Zone D), or kurtosis exceeding 8.0 accompanied by bearing housing temperature exceeding 75°C. Action: Discontinue operation and schedule immediate maintenance intervention.

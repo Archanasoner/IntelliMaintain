@@ -1,0 +1,50 @@
+--- DOCUMENT METADATA ---
+SOURCE: Historical_Plant_Maintenance_Logs.pdf
+TITLE: Internal Industrial Maintenance Incident Records and Root Cause Analysis Logs
+AUTHOR: Plant Reliability Engineering Department
+PAGES: 1 to 32
+
+[PAGE 3]
+SECTION: INCIDENT LOG #101 - Primary Air Fan Motor M-04 Bearing Failure
+Machine ID: MTR-FAN-04 (Reliance 2HP Induction Motor, 1780 RPM)
+Observed Symptom: Kurtosis spiked from 2.9 to 7.4. Acceleration overall rose from 0.15g to 0.48g RMS. Distinct frequency peak observed at 106.8 Hz.
+Root Cause Analysis: Teardown revealed early fatigue spalling on outer raceway (approx. 0.35 mm diameter). Grease analysis indicated severe silica dust contamination from adjacent conveyor line.
+Corrective Actions Taken:
+1. Replaced drive-end bearing with new SKF 6205-2RS1 (rubber contact seals).
+2. Cleaned and flushed bearing housing cavity.
+3. Repacked housing with Shell Gadus S2 V220 grease to 40% volume.
+4. Installed improved labyrinth dust seal on fan shaft.
+Post-Maintenance Outcome: Post-install vibration dropped to 0.12g RMS, kurtosis normalized to 2.85.
+
+[PAGE 9]
+SECTION: INCIDENT LOG #102 - Slurry Feed Pump P-12 Drive-End Vibration
+Machine ID: PMP-SLUR-12 (Drive-end bearing SKF 6205, 1750 RPM)
+Observed Symptom: High-frequency rattling noise. Vibration spectrum showed peak at 157.9 Hz with distinct 29.1 Hz sidebands. Overall velocity entered ISO Zone C (3.4 mm/s).
+Root Cause Analysis: Inner raceway flaking detected on motor shaft. Excessive radial load caused by severe pump-to-motor angular misalignment (0.18 mm angular offset).
+Corrective Actions Taken:
+1. Replaced motor drive-end bearing using induction heater at 110°C.
+2. Performed precision laser shaft alignment, reducing offset to 0.03 mm.
+3. Inspected shaft journal; fit verified within m5 tolerance.
+Post-Maintenance Outcome: 157.9 Hz peak disappeared. Machine operated smoothly in ISO Zone A (1.1 mm/s RMS).
+
+[PAGE 16]
+SECTION: INCIDENT LOG #103 - Cooling Water Circulator Motor C-02 Ball Element Damage
+Machine ID: MTR-CW-02 (1790 RPM, SKF 6205-2RS)
+Observed Symptom: Irregular clicking noise during acoustic check. FFT spectrum revealed peaks at 70.2 Hz (BSF) and 140.4 Hz (2x BSF), with elevated cage train modulation at 11.8 Hz (FTF).
+Root Cause Analysis: Ball element surface flaking and cage pocket wear. Machine experienced false brinelling while sitting idle as a backup unit adjacent to an active vibrating hammer mill.
+Corrective Actions Taken:
+1. Replaced bearing immediately before cage collapse could lock motor shaft.
+2. Installed elastomer vibration isolation pads under standby motor frame.
+3. Updated plant SOP to mandate weekly manual shaft rotation of all standby units.
+Post-Maintenance Outcome: Stable operation restored, no ball harmonics detected.
+
+[PAGE 24]
+SECTION: INCIDENT LOG #104 - Routine Predictive Survey Motor EX-01 (Normal Condition)
+Machine ID: MTR-EXT-01 (1795 RPM, SKF 6205-2RS)
+Observed Symptom: Routine condition monitoring check. Vibration velocity measured 0.85 mm/s RMS (ISO Zone A). Acceleration kurtosis measured 2.92. FFT spectrum showed no non-synchronous peaks at BPFO (107 Hz) or BPFI (162 Hz).
+Root Cause / Status: Healthy bearing running in unrestricted operational zone.
+Corrective Actions Taken:
+1. Routine grease replenishment: injected 15 grams of Mobil Polyrex EM grease.
+2. Verified motor frame mounting bolt torque (45 Nm).
+3. Logged in PdM database; next survey scheduled in 90 days.
+Post-Maintenance Outcome: Trend remained stable and healthy.

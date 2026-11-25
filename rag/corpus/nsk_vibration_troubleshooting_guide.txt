@@ -1,0 +1,38 @@
+--- DOCUMENT METADATA ---
+SOURCE: NSK_bearing_maintenance_handbook.pdf
+TITLE: NSK Rolling Bearing Handling, Maintenance, and Troubleshooting Handbook
+AUTHOR: NSK Motion & Control Technical Center
+PAGES: 1 to 48
+
+[PAGE 6]
+SECTION: 1.3 Lubrication Management and Replenishment Guidelines
+Insufficient or contaminated lubrication causes over 40% of all premature bearing failures.
+Grease Fill Quantity: For general deep-groove ball bearings operating at motor speeds between 1000 and 3000 RPM, fill one-third to one-half of the free space inside the bearing and housing. Overfilling causes churning, overheating, grease breakdown, and thermal runaway.
+Relubrication Interval: For electric motors operating continuously at 1800 RPM in clean dry environments, relubricate every 3000 to 4000 operational hours. In dusty or high-humidity environments, reduce interval by 50%.
+Warning Signs of Grease Degradation: Grease blackening, hardening, separation of base oil from thickener, and noticeable high-frequency acoustic friction noise.
+
+[PAGE 15]
+SECTION: 2.1 Acoustic Inspection and Stethoscope Monitoring
+Listening to bearing noise with an electronic stethoscope or acoustic probe is an effective manual screening tool for technicians.
+- Normal Sound: Continuous, soft purring or humming sound without clicks, groans, or whistling.
+- Flaking / Spalling Sound: Repetitive, metallic clicking or clacking sound whose repetition frequency varies directly with shaft speed.
+- Dirty / Contaminated Grease Sound: Irregular, grinding, scratching, or crunching noise.
+- Excessive Internal Clearance Sound: Heavy, dull thumping or knocking sound under variable loads.
+- Starvation Sound: High-pitched metallic screeching or squealing indicating immediate boundary friction.
+
+[PAGE 28]
+SECTION: 3.4 Disassembly and Teardown Inspection Protocols
+When replacing a bearing suspected of raceway or rolling element failure:
+1. Preserve Evidence: Do not wash the removed bearing immediately. First inspect the used grease for metal dust, copper shavings (from cage), or water droplets.
+2. Examine Raceways Under Magnification: Note the location of the running track:
+   - Centered on raceway: Normal radial load.
+   - Shifted to one side: Continuous axial thrust load.
+   - Wandering / skewed track: Shaft misalignment or cocked housing.
+3. Check Shaft Seat Diameter: Use micrometers to confirm shaft seat tolerance. An undersized shaft causes the inner ring to creep and gall.
+
+[PAGE 36]
+SECTION: 4.1 Electrical Current Damage (Fluting)
+In modern variable-frequency drive (VFD) motor installations, high-frequency common-mode voltages induce parasitic currents across the motor bearings.
+Damage Pattern: Microscopic electrical sparks melt tiny craters across raceways, which develop into a washboard or corrugated fluting pattern (parallel ridges).
+Symptoms: High-frequency whistling noise and rapid grease blackening.
+Preventive Actions: Install insulated ceramic bearings (NSK Ceramic Coated or Hybrid Silicon Nitride) on non-drive end, and install carbon-fiber shaft grounding brushes on the drive end.

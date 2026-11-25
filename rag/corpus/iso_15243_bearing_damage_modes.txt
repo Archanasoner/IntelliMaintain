@@ -1,0 +1,47 @@
+--- DOCUMENT METADATA ---
+SOURCE: ISO_15243_rolling_bearings_damage.pdf
+TITLE: ISO 15243: Rolling Bearings - Damage and Failures - Classification, Characteristics and Causes
+AUTHOR: International Organization for Standardization
+PAGES: 1 to 52
+
+[PAGE 4]
+SECTION: 5.1 Subsurface Initiated Fatigue and Material Micro-Cracking
+Subsurface initiated fatigue results from cyclic shear stresses acting immediately beneath the load-carrying raceway surfaces. Over millions of stress cycles, micro-cracks form beneath the surface at material inclusions. These micro-cracks propagate upwards towards the surface until fragments of material break away, forming a crater or spall.
+Visual Characteristics: Irregular pits and craters with sharp, steep edges. Initial fatigue spalling is localized and concentrated in the primary bearing load zone.
+Causes: Natural end of bearing L10 fatigue life, operating under continuous radial or axial overload, structural misalignment, or internal preloading.
+
+[PAGE 12]
+SECTION: 5.2 Surface Initiated Fatigue and Asperity Micropitting
+Surface-initiated fatigue is triggered by inadequate lubrication conditions (lubrication parameter kappa < 1.0). When the oil or grease film thickness is thinner than the combined surface roughness of the balls and raceways, metal-to-metal asperity contact occurs.
+Visual Characteristics: Micro-spalling, frosted greyish appearance on raceways (grey staining), followed by rapid macro-flaking.
+Causes: Contamination of lubricant with fine hard particles, insufficient grease supply, water ingress reducing lubricant viscosity, or operating temperatures exceeding grease flash points.
+
+[PAGE 23]
+SECTION: 5.3 Abrasive and Adhesive Wear
+Wear occurs when foreign particles enter the bearing cavity or when boundary lubrication fails under high rotational speeds.
+Abrasive Wear: Hard foreign particles (dirt, sand, metal grinding swarf) act as cutting tools, gouging circumferential grooves along the raceways.
+Adhesive Wear (Smearing and Galling): Under heavy acceleration or inadequate minimum load, rolling elements skid across the raceway instead of rolling smoothly. Frictional heat welds micro-asperities momentarily, tearing metal from the surface.
+Corrective Measures: Upgrade bearing seals (contact lip seals or labyrinth seals), purge and flush bearing housings, and verify minimum recommended operational load.
+
+[PAGE 35]
+SECTION: 5.4 Moisture Corrosion and Fretting Corrosion
+Corrosion produces rust pitting and acid etching that destroys raceway geometry.
+Moisture Corrosion: Water condensation inside stationary bearing housings leads to localized rust streaks spaced at ball intervals.
+Fretting Corrosion and False Brinelling: Small oscillatory micro-vibrations occurring while the machine is stationary cause rolling elements to hammer against the raceway, wearing away protective oxidation layers. This creates reddish-brown depressions mimicking brinell indentations.
+Corrective Actions: Install protective vibration isolation mountings during transport or standby; maintain regular rotation of standby machinery; select grease with active rust inhibitors.
+
+[PAGE 45]
+SECTION: 5.5 Outer Raceway Damage Characteristics & Corrective Protocols
+When a localized outer raceway defect (spalling or flaking) is detected, impact pulses occur at the Ball Pass Frequency Outer (BPFO). In standard deep-groove ball bearings, outer race damage produces repetitive impact peaks with high signal crest factor and elevated kurtosis.
+Required Corrective Protocol:
+1. Immediate Lubrication Inspection: Extract a grease or oil drain sample and inspect for metallic debris or particle discoloration. If ferrous debris is present, raceway degradation is progressing.
+2. Shaft Alignment & Housing Tolerance Verification: Check motor-to-driven-machine coupling alignment using laser dial indicators (radial runout must not exceed 0.05 mm). Verify that the bearing housing bore has not ovalized or pinched the outer ring.
+3. Planned Component Replacement: Schedule bearing replacement during the next planned maintenance window (within 7 to 14 operational days). Operating past early spalling leads to secondary flaking, severe heat generation, and cage fracture.
+
+[PAGE 46]
+SECTION: 5.6 Inner Raceway Damage Characteristics & Corrective Protocols
+Inner raceway defects generate impacts at Ball Pass Frequency Inner (BPFI). Because the inner ring spins continuously through the alternating load zone, BPFI vibration signals characteristically exhibit 1X shaft speed modulation sidebands.
+Required Corrective Protocol:
+1. High-Resolution Spectral Analysis: Confirm whether 1X rotational sidebands flank the BPFI harmonic series. Presence of distinct sidebands confirms inner ring rotational movement through the load zone.
+2. Shaft Journal and Fit Inspection: During disassembly, inspect the shaft journal seat diameter for fretting corrosion or undersized fit. If the inner ring has spun on the shaft, remachine or sleeve the shaft journal before mounting a new bearing.
+3. Induction Heating Mounting: Always mount new inner rings using controlled temperature induction heaters (target temperature 110°C). Never apply hammer blows directly to bearing rings.
