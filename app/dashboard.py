@@ -36,6 +36,13 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Helper function to prevent Streamlit from interpreting indented HTML as Markdown code blocks
+def render_html(html_str: str):
+    """Renders raw HTML safely in Streamlit without triggering Markdown 4-space code block formatting."""
+    clean_html = "\n".join(line.strip() for line in html_str.strip().split("\n"))
+    st.markdown(clean_html, unsafe_allow_html=True)
+
+
 # ==============================================================================
 # THEME ENGINE STATE INITIALIZATION
 # ==============================================================================
@@ -79,7 +86,6 @@ if is_dark:
         --input-bg: #111827;
         --input-border: #1E293B;
         --input-text: #F8FAFC;
-        --theme-toggle-bg: #162032;
     }
     """
 else:
@@ -114,11 +120,10 @@ else:
         --input-bg: #FFFFFF;
         --input-border: #CBD5E1;
         --input-text: #0F172A;
-        --theme-toggle-bg: #E2E8F0;
     }
     """
 
-st.markdown(f"""
+render_html(f"""
 <style>
     {css_theme_vars}
 
@@ -265,9 +270,6 @@ st.markdown(f"""
         color: var(--text-primary);
         line-height: 1.55;
     }}
-    .solution-step-line:not(:last-child) {{
-        border-bottom: 1px solid var(--border-color);
-    }}
 
     /* Metric Cards Overrides */
     div[data-testid="stMetric"] {{
@@ -360,22 +362,22 @@ st.markdown(f"""
         font-size: 0.88rem !important;
     }}
 </style>
-""", unsafe_allow_html=True)
+""")
 
 
 # ==============================================================================
 # SIDEBAR CONTROLS & MACHINE CONFIGURATION
 # ==============================================================================
-st.sidebar.markdown(f"""
+render_html(f"""
 <div style="padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
-    <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em; text-transform: uppercase;">
-        IntelliMaintain
-    </div>
-    <div style="font-size: 0.75rem; color: var(--text-secondary); letter-spacing: 0.02em;">
-        Predictive Maintenance Platform
-    </div>
+<div style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em; text-transform: uppercase;">
+IntelliMaintain
 </div>
-""", unsafe_allow_html=True)
+<div style="font-size: 0.75rem; color: var(--text-secondary); letter-spacing: 0.02em;">
+Predictive Maintenance Platform
+</div>
+</div>
+""")
 
 # Sidebar Theme Switcher (Synchronized with top corner)
 st.sidebar.markdown("<div style='font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;'>Interface Theme Mode</div>", unsafe_allow_html=True)
@@ -423,19 +425,19 @@ def render_top_header(title: str, subtitle: str):
     """Renders the top header bar with the requested Sun & Moon theme switcher in the corner."""
     col_head, col_theme = st.columns([5.3, 1.7])
     with col_head:
-        st.markdown(f"""
-        <div class="top-header-bar">
-            <div class="system-title">{title}</div>
-            <div class="system-subtitle">{subtitle}</div>
-        </div>
-        """, unsafe_allow_html=True)
+        render_html(f"""
+<div class="top-header-bar">
+<div class="system-title">{title}</div>
+<div class="system-subtitle">{subtitle}</div>
+</div>
+""")
 
     with col_theme:
-        st.markdown("""
-        <div class="corner-theme-box">
-            <div class="corner-theme-label">Theme Mode</div>
-        </div>
-        """, unsafe_allow_html=True)
+        render_html("""
+<div class="corner-theme-box">
+<div class="corner-theme-label">Theme Mode</div>
+</div>
+""")
         top_choice = st.radio(
             "Theme Mode Selector",
             options=["🌙 Dark", "☀️ Light"],
@@ -460,17 +462,17 @@ if app_mode == "Real-Time Telemetry Acquisition":
     )
 
     # Blind Protocol Notice
-    st.markdown("""
-    <div style="background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 12px 18px; border-radius: 6px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between;">
-        <div>
-            <span class="status-badge badge-blind">Protocol: Unlabelled Sensor Input</span>
-            <span style="color: var(--text-secondary); font-size: 0.85rem; margin-left: 12px;">
-                Input channels provide raw acceleration signals without prior classification labels. The diagnostic engine classifies defects via physical waveform kinematics.
-            </span>
-        </div>
-        <div style="color: var(--text-muted); font-size: 0.78rem; font-family: monospace;">ISO 10816-3 Compliant</div>
-    </div>
-    """, unsafe_allow_html=True)
+    render_html("""
+<div style="background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 12px 18px; border-radius: 6px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between;">
+<div>
+<span class="status-badge badge-blind">Protocol: Unlabelled Sensor Input</span>
+<span style="color: var(--text-secondary); font-size: 0.85rem; margin-left: 12px;">
+Input channels provide raw acceleration signals without prior classification labels. The diagnostic engine classifies defects via physical waveform kinematics.
+</span>
+</div>
+<div style="color: var(--text-muted); font-size: 0.78rem; font-family: monospace;">ISO 10816-3 Compliant</div>
+</div>
+""")
 
     feed_col1, feed_col2 = st.columns([2.5, 1])
     with feed_col1:
@@ -519,7 +521,7 @@ if app_mode == "Real-Time Telemetry Acquisition":
                 status_color = "badge-critical" if edge_res.status == "CRITICAL" else ("badge-warning" if edge_res.status == "WARNING" else "badge-normal")
                 
                 with m1:
-                    st.markdown(f"<div style='font-size:0.75rem; color:var(--text-secondary); font-weight:700;'>OPERATING STATE</div><span class='status-badge {status_color}'>{edge_res.status}</span>", unsafe_allow_html=True)
+                    render_html(f"<div style='font-size:0.75rem; color:var(--text-secondary); font-weight:700;'>OPERATING STATE</div><span class='status-badge {status_color}'>{edge_res.status}</span>")
                 with m2:
                     delta_label = "Exceeds Limit" if edge_res.features['kurtosis'] > edge_threshold else "Nominal"
                     st.metric("Rolling Kurtosis", f"{edge_res.features['kurtosis']:.2f}", delta=delta_label, delta_color="inverse")
@@ -603,16 +605,16 @@ if app_mode == "Real-Time Telemetry Acquisition":
                 copilot_triggered = True
                 with copilot_placeholder.container():
                     st.markdown("---")
-                    st.markdown("""
-                    <div style="background-color: var(--accent-amber-bg); border: 1px solid var(--accent-amber); border-left: 4px solid var(--accent-amber); padding: 14px 20px; border-radius: 6px; margin-bottom: 18px;">
-                        <span style="font-weight:700; color:var(--accent-amber); font-size:0.85rem; letter-spacing:0.06em; text-transform:uppercase;">
-                            Threshold Exceeded Alert [ISO 10816-3 Zone C/D Trigger]
-                        </span>
-                        <div style="color:var(--text-primary); font-size:0.88rem; margin-top:4px;">
-                            Sensor telemetry crossed statistical threshold limit. Generating grounded diagnostic advisory and maintenance protocol.
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    render_html("""
+<div style="background-color: var(--accent-amber-bg); border: 1px solid var(--accent-amber); border-left: 4px solid var(--accent-amber); padding: 14px 20px; border-radius: 6px; margin-bottom: 18px;">
+<span style="font-weight:700; color:var(--accent-amber); font-size:0.85rem; letter-spacing:0.06em; text-transform:uppercase;">
+Threshold Exceeded Alert [ISO 10816-3 Zone C/D Trigger]
+</span>
+<div style="color:var(--text-primary); font-size:0.88rem; margin-top:4px;">
+Sensor telemetry crossed statistical threshold limit. Generating grounded diagnostic advisory and maintenance protocol.
+</div>
+</div>
+""")
                     
                     t_agent_start = time.perf_counter()
                     agent_res = run_agent(
@@ -628,65 +630,64 @@ if app_mode == "Real-Time Telemetry Acquisition":
                     trace = agent_res.trace
 
                     # Advisory Layout (Cards)
-                    st.markdown("<div style='font-size:1.15rem; font-weight:700; color:var(--text-primary); letter-spacing:0.04em; margin-bottom:12px;'>DIAGNOSTIC ADVISORY REPORT</div>", unsafe_allow_html=True)
+                    render_html("<div style='font-size:1.15rem; font-weight:700; color:var(--text-primary); letter-spacing:0.04em; margin-bottom:12px;'>DIAGNOSTIC ADVISORY REPORT</div>")
                     
                     c_diag1, c_diag2 = st.columns([1.5, 1])
                     with c_diag1:
-                        st.markdown(f"""
-                        <div class="section-card" style="border-left: 4px solid var(--accent-red);">
-                            <div class="card-title">Identified Mechanical Condition</div>
-                            <div class="card-value-primary" style="color: var(--accent-red);">{diag.diagnosis}</div>
-                            <div style="margin-top: 12px; font-size: 0.85rem; color: var(--text-primary); line-height: 1.55;">
-                                {diag.sensor_evidence}
-                            </div>
-                        </div>
-                        """, unsafe_allow_html=True)
+                        render_html(f"""
+<div class="section-card" style="border-left: 4px solid var(--accent-red);">
+<div class="card-title">Identified Mechanical Condition</div>
+<div class="card-value-primary" style="color: var(--accent-red);">{diag.diagnosis}</div>
+<div style="margin-top: 12px; font-size: 0.85rem; color: var(--text-primary); line-height: 1.55;">
+{diag.sensor_evidence}
+</div>
+</div>
+""")
 
                     with c_diag2:
-                        st.markdown(f"""
-                        <div class="section-card">
-                            <div class="card-title">Verification & Uncertainty Quantification</div>
-                            <div style="font-size: 0.86rem; color: var(--text-primary); line-height: 1.55;">
-                                {diag.uncertainty}
-                            </div>
-                            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); font-family: monospace;">
-                                Engine: {trace.llm_provider} | Response: {agent_dur:.0f} ms
-                            </div>
-                        </div>
-                        """, unsafe_allow_html=True)
+                        render_html(f"""
+<div class="section-card">
+<div class="card-title">Verification & Uncertainty Quantification</div>
+<div style="font-size: 0.86rem; color: var(--text-primary); line-height: 1.55;">
+{diag.uncertainty}
+</div>
+<div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); font-family: monospace;">
+Engine: {trace.llm_provider} | Response: {agent_dur:.0f} ms
+</div>
+</div>
+""")
 
                     # ==========================================================
-                    # REQUEST 1 FIX: UNIFIED SINGLE TEXTBOX FOR ALL SOLUTIONS
+                    # UNIFIED 1-TEXTBOX SOLUTION CARD (NO RAW CODE BLOCK ARTIFACTS)
                     # ==========================================================
                     solution_lines = [l.strip() for l in diag.recommended_actions.split("\n") if l.strip()]
-                    unified_solutions_html = ""
-                    for s_line in solution_lines:
-                        unified_solutions_html += f"""
-                        <div class="solution-step-line">
-                            {s_line}
-                        </div>
-                        """
+                    step_items = []
+                    for idx, s_line in enumerate(solution_lines):
+                        border_style = "border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px;" if idx < len(solution_lines) - 1 else ""
+                        step_items.append(f'<div class="solution-step-line" style="{border_style}">{s_line}</div>')
+                    
+                    unified_steps_html = "".join(step_items)
 
-                    st.markdown(f"""
-                    <div class="unified-solution-card">
-                        <div class="card-title" style="color: var(--accent-green); margin-bottom: 12px;">
-                            Mandatory Repair Protocols & Literature Grounding
-                        </div>
-                        <div class="unified-solution-content">
-                            {unified_solutions_html}
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    render_html(f"""
+<div class="unified-solution-card">
+<div class="card-title" style="color: var(--accent-green); margin-bottom: 12px;">
+Mandatory Repair Protocols & Literature Grounding
+</div>
+<div class="unified-solution-content">
+{unified_steps_html}
+</div>
+</div>
+""")
 
                     # Human Verification Checklist
-                    st.markdown("""
-                    <div class="section-card">
-                        <div class="card-title">Technician On-Site Verification Protocol</div>
-                        <div style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 8px;">
-                            Execute physical on-site checks before authorizing mechanical disassembly:
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    render_html("""
+<div class="section-card">
+<div class="card-title">Technician On-Site Verification Protocol</div>
+<div style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 8px;">
+Execute physical on-site checks before authorizing mechanical disassembly:
+</div>
+</div>
+""")
                     
                     chk1, chk2, chk3 = st.columns(3)
                     chk1.checkbox("Thermal Survey: Housing Temperature < 70 deg C")
@@ -695,7 +696,7 @@ if app_mode == "Real-Time Telemetry Acquisition":
 
                     # Human Authorization Decision
                     st.markdown("---")
-                    st.markdown("<div style='font-size:0.85rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;'>Supervisory Authorization Action</div>", unsafe_allow_html=True)
+                    render_html("<div style='font-size:0.85rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;'>Supervisory Authorization Action</div>")
                     
                     b_auth, b_edit, b_dismiss = st.columns([1.5, 1.2, 1.2])
                     if b_auth.button("Authorize Maintenance Work Order", key="auth_btn", type="primary"):
@@ -786,46 +787,41 @@ elif app_mode == "Controlled Factorial Ablation (C0-C5)":
 
         st.markdown(f"#### Evaluation Output: Configuration {cfg_code}")
         
-        st.markdown(f"""
-        <div class="section-card">
-            <div class="card-title">Diagnosis & Root Cause</div>
-            <div class="card-value-primary">{res.diagnosis.diagnosis}</div>
-            <div style="margin-top: 8px; font-size: 0.85rem; color: var(--text-primary);">{res.diagnosis.sensor_evidence}</div>
-        </div>
-        """, unsafe_allow_html=True)
+        render_html(f"""
+<div class="section-card">
+<div class="card-title">Diagnosis & Root Cause</div>
+<div class="card-value-primary">{res.diagnosis.diagnosis}</div>
+<div style="margin-top: 8px; font-size: 0.85rem; color: var(--text-primary);">{res.diagnosis.sensor_evidence}</div>
+</div>
+""")
 
         # Single unified textbox for Prescribed Protocols
         ablation_lines = [l.strip() for l in res.diagnosis.recommended_actions.split("\n") if l.strip()]
-        ablation_items_html = ""
-        for a_line in ablation_lines:
-            ablation_items_html += f"""
-            <div class="solution-step-line">
-                {a_line}
-            </div>
-            """
+        ablation_items = []
+        for idx, a_line in enumerate(ablation_lines):
+            b_style = "border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px;" if idx < len(ablation_lines) - 1 else ""
+            ablation_items.append(f'<div class="solution-step-line" style="{b_style}">{a_line}</div>')
+        
+        unified_ablation_html = "".join(ablation_items)
 
-        st.markdown(f"""
-        <div class="unified-solution-card">
-            <div class="card-title" style="color: var(--accent-green); margin-bottom: 12px;">
-                Prescribed Maintenance Protocols & Standards Evidence
-            </div>
-            <div class="unified-solution-content">
-                {ablation_items_html}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        render_html(f"""
+<div class="unified-solution-card">
+<div class="card-title" style="color: var(--accent-green); margin-bottom: 12px;">
+Prescribed Maintenance Protocols & Standards Evidence
+</div>
+<div class="unified-solution-content">
+{unified_ablation_html}
+</div>
+</div>
+""")
 
         st.markdown("##### Retrieved Literature Citations")
         if res.diagnosis.document_evidence:
-            citation_cards = ""
-            for c in res.diagnosis.document_evidence:
-                citation_cards += f"""
-                <div style="padding: 10px 14px; margin-bottom: 8px; background-color: var(--bg-card); border-left: 3px solid var(--accent-primary); border-radius: 4px; border: 1px solid var(--border-color);">
-                    <div style="font-weight: 700; color: var(--accent-blue); font-size: 0.86rem; font-family: monospace;">[{c.source}, Page {c.page}] (Relevance: {c.score:.3f})</div>
-                    <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px;">{c.text[:220]}...</div>
-                </div>
-                """
-            st.markdown(citation_cards, unsafe_allow_html=True)
+            citation_cards = "".join([
+                f'<div style="padding: 10px 14px; margin-bottom: 8px; background-color: var(--bg-card); border-left: 3px solid var(--accent-primary); border-radius: 4px; border: 1px solid var(--border-color);"><div style="font-weight: 700; color: var(--accent-blue); font-size: 0.86rem; font-family: monospace;">[{c.source}, Page {c.page}] (Relevance: {c.score:.3f})</div><div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px;">{c.text[:220]}...</div></div>'
+                for c in res.diagnosis.document_evidence
+            ])
+            render_html(citation_cards)
         else:
             st.info("No external literature retrieved under this experimental configuration arm.")
 
@@ -849,18 +845,18 @@ elif app_mode == "Maintenance Standards Repository":
     if st.button("Execute Technical Search", type="primary"):
         results = retriever.retrieve(query=search_q, k=search_k, mode="hybrid")
         for i, chunk in enumerate(results, 1):
-            st.markdown(f"""
-            <div class="section-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:700; color:var(--accent-blue); font-size:0.9rem;">
-                        [{i}] {chunk.source} | Page {chunk.page}
-                    </div>
-                    <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">
-                        Relevance: {chunk.score:.3f}
-                    </div>
-                </div>
-                <div style="margin-top:10px; font-size:0.86rem; color:var(--text-primary); line-height:1.55;">
-                    {chunk.text}
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
+            render_html(f"""
+<div class="section-card">
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<div style="font-weight:700; color:var(--accent-blue); font-size:0.9rem;">
+[{i}] {chunk.source} | Page {chunk.page}
+</div>
+<div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">
+Relevance: {chunk.score:.3f}
+</div>
+</div>
+<div style="margin-top:10px; font-size:0.86rem; color:var(--text-primary); line-height:1.55;">
+{chunk.text}
+</div>
+</div>
+""")
