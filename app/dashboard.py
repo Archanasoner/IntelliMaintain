@@ -2,7 +2,7 @@
 IntelliMaintain: Industrial Condition Monitoring & Supervisory Diagnostics Platform
 Architecture: Two-Tier Edge Anomaly Detection + Grounded LLM Advisory
 Standards Compliance: ISO 15243 (Bearing Damage Modes), ISO 10816-3 (Vibration Severity)
-Theme Support: Dual Dark Palette (Obsidian Midnight & Titanium Dark Grey) with Corner Moon Toggle
+Theme Support: Dual Mode (Obsidian Midnight Dark & Modern Precision Light) with Corner Moon/Sun Toggle
 """
 import os
 import sys
@@ -52,10 +52,10 @@ if "app_theme" not in st.session_state:
 is_dark = (st.session_state.app_theme == "Dark")
 
 # ==============================================================================
-# DUAL DARK PALETTES (OBSIDIAN MIDNIGHT & TITANIUM DARK GREY)
+# DUAL THEME ENGINE (OBSIDIAN MIDNIGHT DARK & CRISP PRECISION LIGHT)
 # ==============================================================================
 if is_dark:
-    # 1. Obsidian Midnight Dark Palette (Pure Deep Space / Cyber Cyan)
+    # 1. Obsidian Midnight Dark Palette
     css_theme_vars = """
     :root {
         --bg-main: #0A0E17;
@@ -89,37 +89,37 @@ if is_dark:
     }
     """
 else:
-    # 2. Titanium Dark Grey Palette (Deep Industrial Charcoal Slate / Cobalt)
+    # 2. Crisp Precision Light Palette (Pure White Cards, Slate-50 Background, Sharp Contrast)
     css_theme_vars = """
     :root {
-        --bg-main: #161B22;
-        --bg-card: #21262D;
-        --bg-card-subtle: #1A1F26;
-        --bg-sidebar: #181D24;
-        --border-color: #30363D;
-        --border-subtle: #3D444D;
-        --text-primary: #F0F6FC;
-        --text-secondary: #8B949E;
-        --text-muted: #6E7681;
-        --accent-primary: #58A6FF;
-        --accent-blue: #79C0FF;
-        --accent-green: #3FB950;
-        --accent-green-bg: rgba(63, 185, 80, 0.15);
-        --accent-amber: #D29922;
-        --accent-amber-bg: rgba(210, 153, 34, 0.15);
-        --accent-red: #F85149;
-        --accent-red-bg: rgba(248, 81, 73, 0.18);
-        --header-gradient: linear-gradient(135deg, #1C2128 0%, #24292F 50%, #1A1F24 100%);
-        --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-        --btn-primary-bg: linear-gradient(135deg, #1F6FEB 0%, #238636 100%);
-        --btn-primary-border: #58A6FF;
+        --bg-main: #F1F5F9;
+        --bg-card: #FFFFFF;
+        --bg-card-subtle: #F8FAFC;
+        --bg-sidebar: #FFFFFF;
+        --border-color: #CBD5E1;
+        --border-subtle: #E2E8F0;
+        --text-primary: #0F172A;
+        --text-secondary: #475569;
+        --text-muted: #64748B;
+        --accent-primary: #0284C7;
+        --accent-blue: #0284C7;
+        --accent-green: #059669;
+        --accent-green-bg: rgba(5, 150, 105, 0.12);
+        --accent-amber: #D97706;
+        --accent-amber-bg: rgba(217, 119, 6, 0.12);
+        --accent-red: #DC2626;
+        --accent-red-bg: rgba(220, 38, 38, 0.12);
+        --header-gradient: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
+        --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        --btn-primary-bg: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+        --btn-primary-border: #0284C7;
         --btn-primary-text: #FFFFFF;
-        --btn-secondary-bg: #30363D;
-        --btn-secondary-border: #484F58;
-        --btn-secondary-text: #F0F6FC;
-        --input-bg: #21262D;
-        --input-border: #30363D;
-        --input-text: #F0F6FC;
+        --btn-secondary-bg: #FFFFFF;
+        --btn-secondary-border: #CBD5E1;
+        --btn-secondary-text: #0F172A;
+        --input-bg: #FFFFFF;
+        --input-border: #CBD5E1;
+        --input-text: #0F172A;
     }
     """
 
@@ -144,8 +144,11 @@ render_html(f"""
         background-color: var(--bg-sidebar) !important;
         border-right: 1px solid var(--border-color) !important;
     }}
-    [data-testid="stSidebar"] .stMarkdown p {{
+    [data-testid="stSidebar"] .stMarkdown p, [data-testid="stSidebar"] label {{
         color: var(--text-secondary) !important;
+    }}
+    [data-testid="stSidebar"] div[data-baseweb="select"] span {{
+        color: var(--input-text) !important;
     }}
 
     /* Top Technical Header */
@@ -275,13 +278,13 @@ render_html(f"""
         font-weight: 700 !important;
     }}
 
-    /* Corner Moon Toggle Button Styling */
-    div.stButton > button[key*="corner_moon_btn"] {{
+    /* Corner Theme Button (Sun / Moon) */
+    div.stButton > button[key*="theme_toggle"] {{
         background: var(--bg-card) !important;
         border: 1px solid var(--border-color) !important;
         color: var(--text-primary) !important;
         font-size: 1.45rem !important;
-        padding: 10px 14px !important;
+        padding: 8px 12px !important;
         border-radius: 8px !important;
         cursor: pointer !important;
         box-shadow: var(--card-shadow) !important;
@@ -292,10 +295,10 @@ render_html(f"""
         height: 52px !important;
         width: 100% !important;
     }}
-    div.stButton > button[key*="corner_moon_btn"]:hover {{
+    div.stButton > button[key*="theme_toggle"]:hover {{
         border-color: var(--accent-primary) !important;
         box-shadow: 0 0 14px var(--accent-primary) !important;
-        transform: translateY(-1px) scale(1.03) !important;
+        transform: translateY(-1px) scale(1.04) !important;
     }}
 
     /* Standard Button Styling */
@@ -337,9 +340,15 @@ render_html(f"""
         color: var(--input-text) !important;
         border-radius: 6px !important;
     }}
+    div[data-baseweb="select"] span {{
+        color: var(--input-text) !important;
+    }}
     div[data-baseweb="input"] > div {{
         background-color: var(--input-bg) !important;
         border: 1px solid var(--input-border) !important;
+        color: var(--input-text) !important;
+    }}
+    div[data-baseweb="input"] input {{
         color: var(--input-text) !important;
     }}
     div[data-baseweb="textarea"] > textarea {{
@@ -361,17 +370,24 @@ render_html(f"""
         font-weight: 600 !important;
     }}
 
-    /* Checkboxes */
+    /* Checkboxes & Labels */
     label[data-testid="stCheckbox"] span {{
         color: var(--text-primary) !important;
         font-size: 0.88rem !important;
+    }}
+    label[data-testid="stWidgetLabel"] p {{
+        color: var(--text-primary) !important;
+        font-weight: 600 !important;
+    }}
+    div[role="radiogroup"] label span {{
+        color: var(--text-primary) !important;
     }}
 </style>
 """)
 
 
 # ==============================================================================
-# SIDEBAR CONTROLS & MACHINE CONFIGURATION
+# SIDEBAR CONTROLS & MACHINE CONFIGURATION (NO THEME TOGGLES IN SIDEBAR)
 # ==============================================================================
 render_html(f"""
 <div style="padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
@@ -384,21 +400,6 @@ Predictive Maintenance Platform
 </div>
 """)
 
-# Sidebar Theme Mode Selector (Synchronized with corner Moon toggle)
-st.sidebar.markdown("<div style='font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;'>Interface Theme Palette</div>", unsafe_allow_html=True)
-sidebar_theme_choice = st.sidebar.radio(
-    "Interface Theme Palette",
-    options=["🌙 Obsidian Midnight Dark", "⚙️ Titanium Dark Grey"],
-    index=0 if is_dark else 1,
-    key="sidebar_theme_picker",
-    label_visibility="collapsed",
-)
-new_sidebar_theme = "Dark" if "Midnight" in sidebar_theme_choice else "Dark Grey"
-if new_sidebar_theme != st.session_state.app_theme:
-    st.session_state.app_theme = new_sidebar_theme
-    st.rerun()
-
-st.sidebar.markdown("---")
 app_mode = st.sidebar.radio(
     "Navigation Console",
     ["Real-Time Telemetry Acquisition", "Controlled Factorial Ablation (C0-C5)", "Maintenance Standards Repository"],
@@ -424,10 +425,10 @@ edge_threshold = st.sidebar.slider("Anomaly Kurtosis Limit (ISO Threshold)", min
 
 
 # ==============================================================================
-# HELPER: CORNER MOON LOGO THEME SWITCHER COMPONENT
+# HELPER: CORNER THEME SWITCHER COMPONENT (JUST MOON/SUN LOGO IN CORNER)
 # ==============================================================================
 def render_top_header(title: str, subtitle: str, mode_id: str):
-    """Renders the top header bar with JUST the requested Moon logo in the corner."""
+    """Renders the top header bar with JUST the Moon logo in Light Mode (to switch to Dark) and Sun in Dark Mode."""
     col_head, col_moon = st.columns([6.3, 0.7])
     with col_head:
         render_html(f"""
@@ -438,11 +439,16 @@ def render_top_header(title: str, subtitle: str, mode_id: str):
 """)
 
     with col_moon:
-        # Just the Moon logo in the corner, clicking toggles theme
-        btn_help = "Active: Obsidian Midnight. Click to switch to Titanium Dark Grey." if is_dark else "Active: Titanium Dark Grey. Click to switch to Obsidian Midnight Dark."
-        if st.button("🌙", key=f"corner_moon_btn_{mode_id}", help=btn_help):
-            st.session_state.app_theme = "Dark Grey" if is_dark else "Dark"
-            st.rerun()
+        # In Light mode: Show MOON logo (click -> gives Dark mode)
+        # In Dark mode: Show SUN logo (click -> gives Light mode)
+        if is_dark:
+            if st.button("☀️", key=f"theme_toggle_{mode_id}", help="Active: Dark Mode. Click to switch to Light Mode."):
+                st.session_state.app_theme = "Light"
+                st.rerun()
+        else:
+            if st.button("🌙", key=f"theme_toggle_{mode_id}", help="Active: Light Mode. Click to switch to Dark Mode."):
+                st.session_state.app_theme = "Dark"
+                st.rerun()
 
 
 # ==============================================================================
@@ -528,7 +534,7 @@ Input channels provide raw acceleration signals without prior classification lab
 
             # High-Precision Matplotlib Plots
             if is_dark:
-                # 1. Obsidian Midnight Dark Mode
+                # 1. Dark Mode Chart
                 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 3.2), facecolor="#0A0E17")
                 ax1.set_facecolor("#111827")
                 ax2.set_facecolor("#111827")
@@ -545,22 +551,22 @@ Input channels provide raw acceleration signals without prior classification lab
                 marker_1x = "#34D399"
                 marker_peak = "#EF4444"
             else:
-                # 2. Titanium Dark Grey Mode
-                fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 3.2), facecolor="#161B22")
-                ax1.set_facecolor("#21262D")
-                ax2.set_facecolor("#21262D")
-                wave_color = "#58A6FF"
-                fft_color = "#F0883E"
-                title_color = "#F0F6FC"
-                label_color = "#8B949E"
-                tick_color = "#6E7681"
-                grid_color = "#30363D"
-                spine_color = "#30363D"
-                legend_bg = "#161B22"
-                legend_edge = "#30363D"
-                legend_text = "#F0F6FC"
-                marker_1x = "#3FB950"
-                marker_peak = "#F85149"
+                # 2. Light Mode Chart (Pure White, Cobalt Blue, Warm Amber)
+                fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 3.2), facecolor="#F1F5F9")
+                ax1.set_facecolor("#FFFFFF")
+                ax2.set_facecolor("#FFFFFF")
+                wave_color = "#0284C7"
+                fft_color = "#D97706"
+                title_color = "#0F172A"
+                label_color = "#475569"
+                tick_color = "#64748B"
+                grid_color = "#E2E8F0"
+                spine_color = "#CBD5E1"
+                legend_bg = "#FFFFFF"
+                legend_edge = "#CBD5E1"
+                legend_text = "#0F172A"
+                marker_1x = "#059669"
+                marker_peak = "#DC2626"
 
             ax1.plot(window, color=wave_color, linewidth=0.85)
             ax1.set_title(f"Waveform Time Series [Window #{w_num} | 2048 Samples]", color=title_color, fontsize=9, loc="left", fontweight="bold")
