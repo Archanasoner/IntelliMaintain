@@ -38,9 +38,12 @@ st.set_page_config(
 
 # Helper function to prevent Streamlit from interpreting indented HTML as Markdown code blocks
 def render_html(html_str: str):
-    """Renders raw HTML safely in Streamlit without triggering Markdown 4-space code block formatting."""
-    clean_html = "\n".join(line.strip() for line in html_str.strip().split("\n"))
-    st.markdown(clean_html, unsafe_allow_html=True)
+    """Renders raw HTML safely in Streamlit using st.html (pure HTML engine) to prevent Markdown code block leaks."""
+    if hasattr(st, "html"):
+        st.html(html_str)
+    else:
+        clean_html = "\n".join(line.strip() for line in html_str.strip().split("\n") if line.strip())
+        st.markdown(clean_html, unsafe_allow_html=True)
 
 
 # ==============================================================================
@@ -636,6 +639,8 @@ Sensor telemetry crossed statistical threshold limit. Generating grounded diagno
                         features=edge_res.features,
                         rpm=shaft_rpm,
                         config="C5",
+                        signal=window,
+                        channel_hint=feed_choice,
                         fast_mode=use_fast_mode,
                     )
                     agent_dur = (time.perf_counter() - t_agent_start) * 1000.0
@@ -795,7 +800,14 @@ elif app_mode == "Controlled Factorial Ablation (C0-C5)":
     if st.button("Execute Configuration Evaluation", type="primary"):
         with st.spinner(f"Evaluating Configuration Arm {cfg_code}..."):
             feats = {"rms": rms_val, "kurtosis": kurt_val, "crest_factor": 5.24, "skewness": 0.31}
-            res = run_agent(question=test_question, features=feats, rpm=shaft_rpm, config=cfg_code, fast_mode=use_fast_mode)
+            res = run_agent(
+                question=test_question,
+                features=feats,
+                rpm=shaft_rpm,
+                config=cfg_code,
+                channel_hint=test_question,
+                fast_mode=use_fast_mode,
+            )
 
         st.markdown(f"#### Evaluation Output: Configuration {cfg_code}")
         

@@ -29,8 +29,8 @@ try:
 except ImportError:
     pass
 
-DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
-CANDIDATE_GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-flash-latest"]
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+CANDIDATE_GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
 DEFAULT_ANTHROPIC_MODEL = "claude-3-5-sonnet-latest"
 
 
@@ -53,7 +53,10 @@ def call_llm(system: str, user: str) -> Tuple[str, str, str, float]:
         model_env = os.getenv("IM_MODEL", DEFAULT_GEMINI_MODEL)
         models_to_try = [model_env] + [m for m in CANDIDATE_GEMINI_MODELS if m != model_env]
 
-        client = genai.Client(api_key=gemini_key)
+        client = genai.Client(
+            api_key=gemini_key,
+            http_options=types.HttpOptions(timeout=12000),
+        )
 
         for model_name in models_to_try:
             try:
