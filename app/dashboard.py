@@ -22,7 +22,10 @@ import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 
+import importlib
 from schemas import Diagnosis, AgentResult
+import agent.orchestrator
+importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
 from ml.stream_feeder import stream_generator, DEFAULT_SAMPLES_DIR
 from ml.edge_detector import process_edge_window

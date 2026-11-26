@@ -128,6 +128,7 @@ def run_agent(
     rpm: float = 1797.0,
     config: str = "C5",
     fast_mode: bool = True,
+    **kwargs,
 ) -> AgentResult:
     """
     Executes the IntelliMaintain agent under the specified ablation configuration (C0 - C5).
