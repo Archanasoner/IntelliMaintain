@@ -2,7 +2,7 @@
 IntelliMaintain: Industrial Condition Monitoring & Supervisory Diagnostics Platform
 Architecture: Two-Tier Edge Anomaly Detection + Grounded LLM Advisory
 Standards Compliance: ISO 15243 (Bearing Damage Modes), ISO 10816-3 (Vibration Severity)
-Theme Support: Dual Mode (Obsidian Midnight Dark & Modern Precision Light) with Corner Moon/Sun Toggle
+Theme Support: Dual Mode (Obsidian Midnight Dark & Modern Precision Light) with Sidebar Moon/Sun Toggle
 """
 import os
 import sys
@@ -151,30 +151,64 @@ render_html(f"""
         color: var(--input-text) !important;
     }}
 
-    /* Top Technical Header */
+    /* Sidebar Theme Toggle Button */
+    div[data-testid="stSidebar"] div.stButton > button {{
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border-color) !important;
+        color: var(--text-primary) !important;
+        font-size: 1.35rem !important;
+        padding: 4px 8px !important;
+        border-radius: 8px !important;
+        cursor: pointer !important;
+        box-shadow: var(--card-shadow) !important;
+        transition: all 0.2s ease-in-out !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 44px !important;
+        width: 100% !important;
+        margin-top: 2px !important;
+    }}
+    div[data-testid="stSidebar"] div.stButton > button:hover {{
+        border-color: var(--accent-primary) !important;
+        box-shadow: 0 0 10px var(--accent-primary) !important;
+        transform: scale(1.05) !important;
+    }}
+
+    /* Prominent Top Technical Header */
     .top-header-bar {{
         background: var(--header-gradient);
         border: 1px solid var(--border-color);
-        border-top: 3px solid var(--accent-primary);
-        padding: 18px 24px;
-        margin-bottom: 18px;
+        border-top: 4px solid var(--accent-primary);
+        padding: 22px 28px;
+        margin-bottom: 22px;
         border-radius: 8px;
         box-shadow: var(--card-shadow);
     }}
+    .brand-tag {{
+        color: var(--accent-primary);
+        font-size: 0.80rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-family: "SF Mono", Consolas, monospace;
+        margin-bottom: 6px;
+    }}
     .system-title {{
         color: var(--text-primary);
-        font-size: 1.35rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
+        font-size: 1.85rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
         text-transform: uppercase;
         margin: 0;
+        line-height: 1.25;
     }}
     .system-subtitle {{
         color: var(--text-secondary);
-        font-size: 0.82rem;
-        margin-top: 5px;
+        font-size: 0.88rem;
+        margin-top: 8px;
         letter-spacing: 0.02em;
-        line-height: 1.4;
+        line-height: 1.5;
     }}
 
     /* Professional Status Badges */
@@ -278,29 +312,6 @@ render_html(f"""
         font-weight: 700 !important;
     }}
 
-    /* Corner Theme Button (Sun / Moon) */
-    div.stButton > button[key*="theme_toggle"] {{
-        background: var(--bg-card) !important;
-        border: 1px solid var(--border-color) !important;
-        color: var(--text-primary) !important;
-        font-size: 1.45rem !important;
-        padding: 8px 12px !important;
-        border-radius: 8px !important;
-        cursor: pointer !important;
-        box-shadow: var(--card-shadow) !important;
-        transition: all 0.2s ease-in-out !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        height: 52px !important;
-        width: 100% !important;
-    }}
-    div.stButton > button[key*="theme_toggle"]:hover {{
-        border-color: var(--accent-primary) !important;
-        box-shadow: 0 0 14px var(--accent-primary) !important;
-        transform: translateY(-1px) scale(1.04) !important;
-    }}
-
     /* Standard Button Styling */
     div.stButton > button[kind="primary"], div.stButton > button:first-child[data-testid="stBaseButton-primary"] {{
         background: var(--btn-primary-bg) !important;
@@ -387,18 +398,33 @@ render_html(f"""
 
 
 # ==============================================================================
-# SIDEBAR CONTROLS & MACHINE CONFIGURATION (NO THEME TOGGLES IN SIDEBAR)
+# SIDEBAR HEADER: PROMINENT INTELLIMAINTAIN TITLE & MOON/SUN TOGGLE
 # ==============================================================================
-render_html(f"""
-<div style="padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
-<div style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em; text-transform: uppercase;">
-IntelliMaintain
-</div>
-<div style="font-size: 0.75rem; color: var(--text-secondary); letter-spacing: 0.02em;">
-Predictive Maintenance Platform
-</div>
-</div>
-""")
+sb_col_title, sb_col_toggle = st.sidebar.columns([3.6, 1.4])
+with sb_col_title:
+    render_html(f"""
+    <div>
+        <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-primary); letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.15;">
+            IntelliMaintain
+        </div>
+        <div style="font-size: 0.76rem; color: var(--text-secondary); letter-spacing: 0.02em; margin-top: 4px;">
+            AI Predictive Maintenance
+        </div>
+    </div>
+    """)
+
+with sb_col_toggle:
+    # Shifted Moon / Sun toggle into sidebar header
+    if is_dark:
+        if st.button("☀️", key="sidebar_theme_toggle_btn", help="Dark Mode Active. Click to switch to Light Mode."):
+            st.session_state.app_theme = "Light"
+            st.rerun()
+    else:
+        if st.button("🌙", key="sidebar_theme_toggle_btn", help="Light Mode Active. Click to switch to Dark Mode."):
+            st.session_state.app_theme = "Dark"
+            st.rerun()
+
+st.sidebar.markdown(f"<div style='border-bottom: 1px solid var(--border-color); margin: 12px 0 16px 0;'></div>", unsafe_allow_html=True)
 
 app_mode = st.sidebar.radio(
     "Navigation Console",
@@ -425,30 +451,17 @@ edge_threshold = st.sidebar.slider("Anomaly Kurtosis Limit (ISO Threshold)", min
 
 
 # ==============================================================================
-# HELPER: CORNER THEME SWITCHER COMPONENT (JUST MOON/SUN LOGO IN CORNER)
+# HELPER: PROMINENT TOP HEADER COMPONENT (FULL WIDTH)
 # ==============================================================================
-def render_top_header(title: str, subtitle: str, mode_id: str):
-    """Renders the top header bar with JUST the Moon logo in Light Mode (to switch to Dark) and Sun in Dark Mode."""
-    col_head, col_moon = st.columns([6.3, 0.7])
-    with col_head:
-        render_html(f"""
+def render_top_header(title: str, subtitle: str):
+    """Renders the top header bar across the full width of the main console."""
+    render_html(f"""
 <div class="top-header-bar">
+<div class="brand-tag">INTELLIMAINTAIN // SUPERVISORY AI COPILOT</div>
 <div class="system-title">{title}</div>
 <div class="system-subtitle">{subtitle}</div>
 </div>
 """)
-
-    with col_moon:
-        # In Light mode: Show MOON logo (click -> gives Dark mode)
-        # In Dark mode: Show SUN logo (click -> gives Light mode)
-        if is_dark:
-            if st.button("☀️", key=f"theme_toggle_{mode_id}", help="Active: Dark Mode. Click to switch to Light Mode."):
-                st.session_state.app_theme = "Light"
-                st.rerun()
-        else:
-            if st.button("🌙", key=f"theme_toggle_{mode_id}", help="Active: Light Mode. Click to switch to Dark Mode."):
-                st.session_state.app_theme = "Dark"
-                st.rerun()
 
 
 # ==============================================================================
@@ -457,8 +470,7 @@ def render_top_header(title: str, subtitle: str, mode_id: str):
 if app_mode == "Real-Time Telemetry Acquisition":
     render_top_header(
         title="Asset Telemetry Monitoring & Supervisory Copilot",
-        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Sampling: 12,000 Hz",
-        mode_id="m1"
+        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Sampling: 12,000 Hz | Standards: ISO 15243 & ISO 10816-3"
     )
 
     # Blind Protocol Notice
@@ -602,7 +614,7 @@ Input channels provide raw acceleration signals without prior classification lab
             chart_placeholder.pyplot(fig)
             plt.close(fig)
 
-            # Trigger Advisory Copilot on Threshold Breach
+            # Trigger Advisory Copilot on Breach
             if edge_res.is_anomaly and not copilot_triggered:
                 copilot_triggered = True
                 with copilot_placeholder.container():
@@ -659,9 +671,7 @@ Engine: {trace.llm_provider} | Response: {agent_dur:.0f} ms
 </div>
 """)
 
-                    # ==========================================================
-                    # UNIFIED 1-TEXTBOX SOLUTION CARD
-                    # ==========================================================
+                    # Unified 1-Textbox Solution Card
                     solution_lines = [l.strip() for l in diag.recommended_actions.split("\n") if l.strip()]
                     step_items = []
                     for idx, s_line in enumerate(solution_lines):
@@ -756,8 +766,7 @@ AUTHORIZATION: SIGNED OFF BY SUPERVISORY RELIABILITY ENGINEER
 elif app_mode == "Controlled Factorial Ablation (C0-C5)":
     render_top_header(
         title="Controlled Factorial Ablation Study Console",
-        subtitle="Systematic evaluation of retrieval presence, retrieval quality, and ML injection across 6 formal configurations (C0 through C5).",
-        mode_id="m2"
+        subtitle="Systematic evaluation of retrieval presence, retrieval quality, and ML injection across 6 formal configurations (C0 through C5)."
     )
 
     test_config = st.selectbox(
@@ -838,8 +847,7 @@ Prescribed Maintenance Protocols & Standards Evidence
 elif app_mode == "Maintenance Standards Repository":
     render_top_header(
         title="Industrial Maintenance Standards Knowledge Base",
-        subtitle="Direct search repository: ISO 15243, SKF Bearing Diagnostic Handbooks, NSK Guidelines, and Historical Plant RCA Records.",
-        mode_id="m3"
+        subtitle="Direct search repository: ISO 15243, SKF Bearing Diagnostic Handbooks, NSK Guidelines, and Historical Plant RCA Records."
     )
 
     retriever = get_retriever()
