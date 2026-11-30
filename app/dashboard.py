@@ -159,18 +159,20 @@ render_html(f"""
         background: var(--bg-card) !important;
         border: 1px solid var(--border-color) !important;
         color: var(--text-primary) !important;
-        font-size: 1.35rem !important;
-        padding: 4px 8px !important;
-        border-radius: 8px !important;
+        font-size: 1.15rem !important;
+        padding: 2px 6px !important;
+        border-radius: 6px !important;
         cursor: pointer !important;
         box-shadow: var(--card-shadow) !important;
         transition: all 0.2s ease-in-out !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        height: 44px !important;
-        width: 100% !important;
-        margin-top: 2px !important;
+        height: 34px !important;
+        width: 44px !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        margin-top: 0px !important;
     }}
     div[data-testid="stSidebar"] div.stButton > button:hover {{
         border-color: var(--accent-primary) !important;
@@ -403,21 +405,18 @@ render_html(f"""
 # ==============================================================================
 # SIDEBAR HEADER: PROMINENT INTELLIMAINTAIN TITLE & MOON/SUN TOGGLE
 # ==============================================================================
-sb_col_title, sb_col_toggle = st.sidebar.columns([3.6, 1.4])
-with sb_col_title:
-    render_html(f"""
-    <div>
-        <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-primary); letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.15;">
-            IntelliMaintain
-        </div>
-        <div style="font-size: 0.76rem; color: var(--text-secondary); letter-spacing: 0.02em; margin-top: 4px;">
-            AI Predictive Maintenance
-        </div>
+sb_top_badge, sb_top_toggle = st.sidebar.columns([3.4, 1.2])
+with sb_top_badge:
+    render_html("""
+    <div style="padding-top: 4px;">
+        <span class="status-badge" style="background: var(--bg-card); color: var(--accent-primary); border: 1px solid var(--border-color); font-size: 0.68rem; letter-spacing: 0.08em; padding: 3px 8px;">
+            SYSTEM ACTIVE
+        </span>
     </div>
     """)
 
-with sb_col_toggle:
-    # Shifted Moon / Sun toggle into sidebar header
+with sb_top_toggle:
+    # Dedicated Corner Moon/Sun Toggle
     if is_dark:
         if st.button("☀️", key="sidebar_theme_toggle_btn", help="Dark Mode Active. Click to switch to Light Mode."):
             st.session_state.app_theme = "Light"
@@ -426,6 +425,18 @@ with sb_col_toggle:
         if st.button("🌙", key="sidebar_theme_toggle_btn", help="Light Mode Active. Click to switch to Dark Mode."):
             st.session_state.app_theme = "Dark"
             st.rerun()
+
+# Prominent Full-Width Title (Unobstructed by any buttons)
+render_html(f"""
+<div style="margin-top: 6px; margin-bottom: 4px;">
+    <div style="font-size: 1.65rem; font-weight: 800; color: var(--text-primary); letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.15; white-space: nowrap;">
+        IntelliMaintain
+    </div>
+    <div style="font-size: 0.78rem; color: var(--text-secondary); letter-spacing: 0.02em; margin-top: 4px;">
+        AI Predictive Maintenance Copilot
+    </div>
+</div>
+""")
 
 st.sidebar.markdown(f"<div style='border-bottom: 1px solid var(--border-color); margin: 12px 0 16px 0;'></div>", unsafe_allow_html=True)
 
