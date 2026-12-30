@@ -17,51 +17,25 @@ except ImportError:
 # Connect to Person 1's Real ML Classifier
 try:
     from ml.classify import classify_signal as real_ml_classify
-except Exception:
+    ML_LOAD_ERROR = None
+except Exception as e:
     real_ml_classify = None
+    ML_LOAD_ERROR = f"{type(e).__name__}: {e}"
+    print(
+        f"[ERROR] Random Forest model could not be loaded ({ML_LOAD_ERROR}). "
+        "Run: pip install -r requirements.txt (the model needs the pinned scikit-learn version)."
+    )
 
 
 # ---------------------------------------------------------------- Tool 1: ML Classifier
 def classify_signal(
     signal_or_features: Union[Dict[str, float], List[float], np.ndarray],
-    channel_hint: Optional[str] = None,
 ) -> ClassifyResult:
     """
-    Classifies vibration signal using Person 1's Random Forest model (if raw signal provided),
-    channel telemetry metadata, or physics/feature-based kinematic inference.
+    Classifies the vibration using Person 1's Random Forest model when a raw signal is given.
+    With summary features only (or if the model is unavailable) it uses simple threshold rules,
+    marked source="threshold_rules"; their confidence values are nominal, not measured.
     """
-    # 0. Check Channel Metadata Hint if provided
-    if channel_hint:
-        hint_lower = channel_hint.lower()
-        if "a-104" in hint_lower or "outer" in hint_lower or "bpfo" in hint_lower or "107" in hint_lower:
-            return ClassifyResult(
-                fault_class="outer_race",
-                confidence=0.94,
-                anomaly_score=0.98,
-                top_features=["kurtosis", "crest_factor", "BPFO_107.4Hz"],
-            )
-        elif "b-209" in hint_lower or "inner" in hint_lower or "bpfi" in hint_lower or "162" in hint_lower or "sideband" in hint_lower:
-            return ClassifyResult(
-                fault_class="inner_race",
-                confidence=0.92,
-                anomaly_score=0.99,
-                top_features=["rms", "kurtosis", "BPFI_162.2Hz"],
-            )
-        elif "c-097" in hint_lower or "normal" in hint_lower or "college" in hint_lower or "1440" in hint_lower or "zone a/b" in hint_lower:
-            return ClassifyResult(
-                fault_class="normal",
-                confidence=0.95,
-                anomaly_score=0.12,
-                top_features=["rms", "kurtosis"],
-            )
-        elif "ball" in hint_lower or "roller" in hint_lower or "bsf" in hint_lower or "cage" in hint_lower:
-            return ClassifyResult(
-                fault_class="ball",
-                confidence=0.89,
-                anomaly_score=0.95,
-                top_features=["crest_factor", "BSF_70.6Hz"],
-            )
-
     # 1. If raw 1D array/list with >= 2048 points is passed, call Person 1's real ML model
     if isinstance(signal_or_features, (list, np.ndarray)) and len(signal_or_features) >= 2048:
         if real_ml_classify is not None:
@@ -111,6 +85,7 @@ def classify_signal(
         confidence=conf,
         anomaly_score=round(anomaly, 3),
         top_features=top_feats,
+        source="threshold_rules",
     )
 
 

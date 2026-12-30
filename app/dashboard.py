@@ -25,7 +25,8 @@ from schemas import Diagnosis, AgentResult
 import agent.orchestrator
 importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
-from ml.stream_feeder import stream_generator, DEFAULT_SAMPLES_DIR
+from agent.tools import ML_LOAD_ERROR
+from ml.stream_feeder import stream_generator, load_vibration_series, DEFAULT_SAMPLES_DIR
 from ml.edge_detector import process_edge_window
 from rag.retriever import get_retriever
 
@@ -534,12 +535,16 @@ Input channels provide raw acceleration signals without prior classification lab
     copilot_placeholder = st.empty()
 
     if start_stream:
-        stream_gen = stream_generator(source_path, window_size=2048, step_size=512)
+        if ML_LOAD_ERROR:
+            st.error("Random Forest model could not be loaded, so labels come from simple threshold rules. Fix: pip install -r requirements.txt")
+        series, fs = load_vibration_series(source_path)
+        stream_df = pd.DataFrame({"time_sec": np.arange(len(series)) / fs, "vibration_g": series})
+        stream_gen = stream_generator(stream_df, window_size=2048, step_size=512)
         copilot_triggered = False
 
         for w_idx in range(12):
             w_num, window, t_sec = next(stream_gen)
-            edge_res = process_edge_window(window)
+            edge_res = process_edge_window(window, fs=fs)
 
             # Update Metric Cards
             with metrics_placeholder.container():
@@ -606,7 +611,7 @@ Input channels provide raw acceleration signals without prior classification lab
             # High-Resolution FFT with Glow Fill
             n = len(window)
             fft_vals = np.abs(np.fft.rfft(window * np.hanning(n)))
-            freqs = np.fft.rfftfreq(n, d=1.0 / 12000.0)
+            freqs = np.fft.rfftfreq(n, d=1.0 / fs)
             ax2.plot(freqs[:400], fft_vals[:400], color=fft_color, linewidth=1.0)
             ax2.fill_between(freqs[:400], fft_vals[:400], color=fft_color, alpha=0.18)
             
@@ -651,7 +656,7 @@ Sensor telemetry crossed statistical threshold limit. Generating grounded diagno
                         rpm=shaft_rpm,
                         config="C5",
                         signal=window,
-                        channel_hint=feed_choice,
+                        fs=fs,
                         fast_mode=use_fast_mode,
                     )
                     agent_dur = (time.perf_counter() - t_agent_start) * 1000.0
@@ -816,7 +821,6 @@ elif app_mode == "Controlled Factorial Ablation (C0-C5)":
                 features=feats,
                 rpm=shaft_rpm,
                 config=cfg_code,
-                channel_hint=test_question,
                 fast_mode=use_fast_mode,
             )
 

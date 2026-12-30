@@ -3,6 +3,7 @@ import numpy as np
 from scipy.io import loadmat
 
 RAW_DIR = Path("data/raw")
+TRAIN_FS_HZ = 48000.0  # sampling rate of the CWRU recordings listed below
 
 # CWRU 48k Drive End file numbers -> (label, fault size in mils, load in HP)
 FILE_INFO = {

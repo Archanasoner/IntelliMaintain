@@ -50,6 +50,11 @@ def load_vibration_series(source: Union[str, Path, pd.DataFrame]) -> Tuple[np.nd
         time_diff = np.diff(df[time_col].to_numpy(dtype=float))
         dt = np.median(time_diff[time_diff > 0]) if len(time_diff) > 0 else 1.0 / 12000.0
         if dt > 0:
+            # Average over the whole recording: single steps are distorted by rounded timestamps
+            t = df[time_col].to_numpy(dtype=float)
+            mean_dt = (t[-1] - t[0]) / (len(t) - 1)
+            if abs(mean_dt - dt) <= 0.05 * dt:
+                dt = mean_dt
             fs = round(1.0 / dt, 1)
 
     return vibration_data, fs

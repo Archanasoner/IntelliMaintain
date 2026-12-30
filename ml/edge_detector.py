@@ -21,6 +21,7 @@ class EdgeResult(BaseModel):
     dominant_freq_hz: float
     ml_class: str
     ml_confidence: float
+    ml_source: str = "random_forest"  # or "threshold_rules" when the model is unavailable
     processing_ms: float
 
 
@@ -66,11 +67,13 @@ def process_edge_window(window: np.ndarray, fs: float = 12000.0) -> EdgeResult:
         is_anomaly = False
 
     # 4. ML Classification (Person 1 Random Forest)
+    ml_source = "threshold_rules"
     if real_ml_classify is not None and len(x) >= 2048:
         try:
             res = real_ml_classify(x)
             ml_class = res.fault_class
             ml_conf = res.confidence
+            ml_source = "random_forest"
         except Exception:
             ml_class = "outer_race" if is_critical else ("inner_race" if is_warning else "normal")
             ml_conf = 0.85 if is_anomaly else 0.94
@@ -100,6 +103,7 @@ def process_edge_window(window: np.ndarray, fs: float = 12000.0) -> EdgeResult:
         dominant_freq_hz=dominant_freq,
         ml_class=ml_class,
         ml_confidence=round(ml_conf, 2),
+        ml_source=ml_source,
         processing_ms=round(dur_ms, 2),
     )
 

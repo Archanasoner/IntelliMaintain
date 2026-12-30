@@ -16,7 +16,9 @@ from schemas import (
     AgentTrace,
     AgentResult,
 )
-from agent.tools import classify_signal, retrieve_evidence, fault_frequency_calc
+from agent.tools import classify_signal, retrieve_evidence, fault_frequency_calc, ML_LOAD_ERROR
+from ml.envelope import EnvelopeResult, check_fault_tones
+from ml.load_data import TRAIN_FS_HZ
 from agent.prompts import (
     SYSTEM_PROMPT,
     build_c0_prompt,
@@ -148,6 +150,8 @@ def _synthesize_expert_advisory(
     warnings: List[str],
     features: Dict[str, float],
     question: str = "",
+    fault: Optional[str] = None,
+    envelope: Optional[EnvelopeResult] = None,
 ) -> dict:
     """
     Domain synthesis dynamically grounded in retrieved manuals and physical kinematics.
@@ -210,7 +214,29 @@ def _synthesize_expert_advisory(
             "human_should_verify": "Verify exact fault frequency (BPFO/BPFI/BSF) on FFT analyzer to confirm component defect.",
         }
 
-    fault = classify.fault_class if classify else "undetermined"
+    # `fault` is the agent's conclusion; it differs from the classifier label only when the
+    # fault-tone check contradicts it.
+    ml_label = classify.fault_class if classify else "undetermined"
+    fault = fault or ml_label
+    rules_only = classify is not None and classify.source != "random_forest"
+    source_name = "Threshold rules" if rules_only else "Random Forest"
+    warn_text = " ".join(warnings) if warnings else "None"
+
+    def ml_text() -> str:
+        score = "nominal confidence" if rules_only else "confidence"
+        return f"{source_name} label: {ml_label} ({conf*100:.0f}% {score}), anomaly score {anomaly:.2f}."
+
+    def tone_text(name: str, expected: Optional[float]) -> str:
+        """States only what was actually measured in the signal."""
+        if envelope is not None and envelope.status == "tone_found" and envelope.fault_class == fault:
+            return f"Envelope spectrum shows a tone at {envelope.peak_hz} Hz, matching {name} ({envelope.expected_hz} Hz)."
+        if envelope is not None and envelope.status == "no_tone":
+            return "Envelope spectrum shows no bearing fault tone."
+        if envelope is not None:
+            return envelope.note
+        theory = f" Theoretical {name} is {expected} Hz." if expected else ""
+        return f"{name} was not checked against a raw signal in this run.{theory}"
+
     conf = classify.confidence if classify else 0.80
     anomaly = classify.anomaly_score if classify else 0.50
 
@@ -255,7 +281,7 @@ def _synthesize_expert_advisory(
             f"Telemetry shows Kurtosis {kurt:.2f}, RMS {rms:.3f}g alongside VFD parasitic shaft voltage symptoms (high-frequency whistling / grease blackening). "
             f"Grounded directly in NSK Bearing Maintenance Handbook (Section 4.1, p.36)."
         )
-        uncertainty = f"High diagnostic alignment between VFD symptom signature and NSK Section 4.1 evidence. ML Baseline Class: {fault} ({conf*100:.0f}%)."
+        uncertainty = f"High diagnostic alignment between VFD symptom signature and NSK Section 4.1 evidence. ML Baseline Class: {ml_label} ({conf*100:.0f}%)."
         verify = "Inspect shaft grounding brush contact and inspect disassembled raceways under magnification for washboard fluting ridges."
 
     elif is_lubrication_query:
@@ -264,29 +290,27 @@ def _synthesize_expert_advisory(
             f"Elevated housing temperature and acoustic friction signature with RMS {rms:.3f}g and Kurtosis {kurt:.2f}. "
             f"Correlated with NSK Lubrication Management Guidelines (Section 1.3, p.6) & Acoustic Inspection (p.15)."
         )
-        uncertainty = f"Moderate-to-high confidence in boundary lubrication onset before macro-spalling. ML Baseline Class: {fault} ({conf*100:.0f}%)."
+        uncertainty = f"Moderate-to-high confidence in boundary lubrication onset before macro-spalling. ML Baseline Class: {ml_label} ({conf*100:.0f}%)."
         verify = "Inspect grease sample for blackening or base-oil separation, and verify housing fill is 1/3 to 1/2 free space."
 
     elif fault == "outer_race":
         bpfo = freqs.get("BPFO_hz", 107.4) if freqs else 107.4
         diagnosis = f"Detected localized outer raceway spalling (BPFO defect) on the drive-end bearing. Severity: Moderate (Impact stage)."
         sensor_evidence = (
-            f"Vibration anomaly score {anomaly:.2f} with {conf*100:.1f}% classifier confidence. "
-            f"Significantly elevated kurtosis ({kurt:.2f}) and crest factor ({crest:.2f}) confirm repetitive shock impulses. "
-            f"Observed impact frequency corresponds with theoretical BPFO ({bpfo} Hz)."
+            f"{ml_text()} Kurtosis {kurt:.2f}, crest factor {crest:.2f}. "
+            f"{tone_text('BPFO', freqs.get('BPFO_hz') if freqs else None)}"
         )
-        uncertainty = f"High confidence ({conf*100:.0f}%). Physical kinematics frequency ({bpfo} Hz) aligns with vibration shocks. Warnings: {' '.join(warnings) if warnings else 'None'}."
+        uncertainty = f"Warnings: {warn_text}"
         verify = f"Perform FFT spectrum check to confirm energy concentration at BPFO ({bpfo} Hz). Check bearing housing temperature with thermal probe (< 70°C)."
 
     elif fault == "inner_race":
         bpfi = freqs.get("BPFI_hz", 162.2) if freqs else 162.2
         diagnosis = f"Detected inner raceway fatigue flaking (BPFI defect) on the motor shaft journal. Severity: High (Load-zone modulated)."
         sensor_evidence = (
-            f"Vibration anomaly score {anomaly:.2f} with {conf*100:.1f}% classifier confidence. "
-            f"Elevated kurtosis ({kurt:.2f}) with characteristic shaft rotation modulation. "
-            f"Observed impact frequency corresponds with theoretical BPFI ({bpfi} Hz)."
+            f"{ml_text()} Kurtosis {kurt:.2f}, crest factor {crest:.2f}. "
+            f"{tone_text('BPFI', freqs.get('BPFI_hz') if freqs else None)}"
         )
-        uncertainty = f"Classifier confidence {conf*100:.0f}%. Rotational modulation observed. Warnings: {' '.join(warnings) if warnings else 'None'}."
+        uncertainty = f"Warnings: {warn_text}"
         verify = f"Confirm 1X shaft sidebands around {bpfi} Hz. Check shaft radial runout and journal tolerances."
 
     elif fault == "ball":
@@ -294,19 +318,19 @@ def _synthesize_expert_advisory(
         ftf = freqs.get("FTF_hz", 11.9) if freqs else 11.9
         diagnosis = f"Detected rolling element (ball) surface spalling. Severity: Critical (High risk of cage seizure)."
         sensor_evidence = (
-            f"Vibration anomaly score {anomaly:.2f} with {conf*100:.1f}% classifier confidence. "
-            f"Non-synchronous impact harmonics matching Ball Spin Frequency ({bsf} Hz) and cage frequency ({ftf} Hz)."
+            f"{ml_text()} Kurtosis {kurt:.2f}, crest factor {crest:.2f}. "
+            f"{tone_text('2x BSF', round(2 * freqs['BSF_hz'], 1) if freqs else None)}"
         )
-        uncertainty = f"Ball damage exhibits rapid progression. Warnings: {' '.join(warnings) if warnings else 'None'}."
+        uncertainty = f"Ball damage can progress rapidly. Warnings: {warn_text}"
         verify = f"Check for cage pocket wear and acoustic grinding noise using electronic stethoscope near {bsf} Hz / {ftf} Hz."
 
     else:
-        diagnosis = "Machine operating in Normal / Acceptable condition (ISO 10816 Zone A/B)."
+        diagnosis = "No bearing fault identified."
         sensor_evidence = (
-            f"Vibration amplitude ({rms:.3f}g RMS) and kurtosis ({kurt:.2f}) are within normal Gaussian baseline limits. "
-            f"No non-synchronous impact peaks detected at characteristic fault frequencies."
+            f"{ml_text()} RMS {rms:.3f}g, kurtosis {kurt:.2f}. "
+            f"{tone_text('Fault frequency', None)}"
         )
-        uncertainty = f"High confidence in normal operation ({conf*100:.0f}%). Trend is stable."
+        uncertainty = f"Warnings: {warn_text}"
         verify = "Perform routine visual check of motor foundation bolts and grease seal integrity."
 
     return {
@@ -324,13 +348,14 @@ def run_agent(
     rpm: float = 1797.0,
     config: str = "C5",
     signal: Optional[np.ndarray] = None,
-    channel_hint: Optional[str] = None,
+    fs: Optional[float] = None,
     fast_mode: bool = True,
     **kwargs,
 ) -> AgentResult:
     """
     Executes the IntelliMaintain agent under the specified ablation configuration (C0 - C5).
     - fast_mode=True: Sub-millisecond instant synthesis (< 50ms) using dynamic grounded domain engine.
+    - signal / fs: raw vibration window and its sampling rate in Hz. C5 needs both for the fault-tone check.
     - fast_mode=False: Queries live cloud Gemini LLM (falls back gracefully to grounded domain engine on timeout).
     """
     config = config.upper()
@@ -351,7 +376,7 @@ def run_agent(
         step += 1
         t0 = time.perf_counter()
         sig_input = signal if signal is not None and len(signal) >= 2048 else features
-        classify_res = classify_signal(sig_input, channel_hint=channel_hint)
+        classify_res = classify_signal(sig_input)
         t_dur = (time.perf_counter() - t0) * 1000.0
 
         tool_records.append(
@@ -359,13 +384,25 @@ def run_agent(
                 step=step,
                 tool_name="classify_signal",
                 inputs={"features": features, "has_raw_signal": signal is not None},
-                output_summary=f"class={classify_res.fault_class}, conf={classify_res.confidence:.2f}, anomaly={classify_res.anomaly_score:.2f}",
+                output_summary=f"source={classify_res.source}, class={classify_res.fault_class}, conf={classify_res.confidence:.2f}, anomaly={classify_res.anomaly_score:.2f}",
                 duration_ms=round(t_dur, 2),
             )
         )
 
         if classify_res.confidence < 0.70:
             warnings.append(f"Low classifier confidence ({classify_res.confidence:.2f}) on condition '{classify_res.fault_class}'.")
+
+        if classify_res.source != "random_forest":
+            if sig_input is signal:
+                warnings.append(f"Random Forest model not used ({ML_LOAD_ERROR or 'classification error'}); label comes from simple threshold rules.")
+            else:
+                warnings.append("No raw signal supplied; label comes from simple threshold rules, not the Random Forest.")
+        elif fs and abs(fs - TRAIN_FS_HZ) > 0.05 * TRAIN_FS_HZ:
+            warnings.append(f"Signal sampled at {fs/1000:.1f} kHz but the Random Forest was trained at {TRAIN_FS_HZ/1000:.0f} kHz, so its confidence is not reliable here.")
+
+    # `fault` is the working conclusion: the classifier label unless the signal contradicts it
+    fault = classify_res.fault_class if classify_res else None
+    envelope: Optional[EnvelopeResult] = None
 
     # --- Tool 2: Fault Frequency Calc (C5 Dynamic Agent)
     if config == "C5":
@@ -384,7 +421,33 @@ def run_agent(
             )
         )
 
-    # --- Tool 3: Retrieve Evidence (C1, C2, C4, C5)
+        # --- Tool 3: check the raw signal for those frequencies and cross-verify the ML label
+        if signal is not None and fs:
+            step += 1
+            t0 = time.perf_counter()
+            envelope = check_fault_tones(signal, fs, freqs)
+            t_dur = (time.perf_counter() - t0) * 1000.0
+            tool_records.append(
+                ToolCallRecord(
+                    step=step,
+                    tool_name="check_fault_tones",
+                    inputs={"n_samples": len(signal), "fs_hz": fs},
+                    output_summary=f"{envelope.status}: {envelope.note}",
+                    duration_ms=round(t_dur, 2),
+                )
+            )
+            if envelope.status == "tone_found" and envelope.fault_class != fault:
+                warnings.append(
+                    f"CONFLICT: classifier says {fault}, but the signal has a {envelope.fault_class} tone at "
+                    f"{envelope.peak_hz} Hz ({envelope.expected_hz} Hz expected). Using {envelope.fault_class}; confirm on site."
+                )
+                fault = envelope.fault_class
+            elif envelope.status == "no_tone" and fault != "normal":
+                warnings.append(f"Classifier says {fault}, but no matching fault tone was found in the signal.")
+            elif envelope.status == "inconclusive":
+                warnings.append(f"Fault-tone check inconclusive. {envelope.note}")
+
+    # --- Tool 4: Retrieve Evidence (C1, C2, C4, C5)
     if config in ("C1", "C2", "C4", "C5"):
         step += 1
         rag_mode = "dense" if config in ("C1", "C4") else "hybrid"
@@ -393,7 +456,7 @@ def run_agent(
         if any(k in q_lower for k in ("fluting", "vfd", "electrical", "lubricat", "grease", "relubrication")):
             query = question
         elif classify_res:
-            query = f"{classify_res.fault_class} bearing defect maintenance corrective actions"
+            query = f"{fault} bearing defect maintenance corrective actions"
         else:
             feat_keys = [k for k in features.keys() if features[k] > 3.0 or k in ("rms", "kurtosis")]
             query = f"{question} bearing vibration {' '.join(feat_keys)} inspection guidelines".strip()
@@ -419,7 +482,7 @@ def run_agent(
     if fast_mode:
         provider = "edge-expert-engine"
         model_name = "instant-domain-synthesizer-v2"
-        parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question)
+        parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question, fault=fault, envelope=envelope)
     else:
         # Cloud LLM Call
         if config == "C0":
@@ -433,16 +496,17 @@ def run_agent(
         elif config == "C4":
             user_prompt = build_c4_c5_prompt(question, features, rpm, classify_res, {}, evidence, is_full_agent=False)
         else:
-            user_prompt = build_c4_c5_prompt(question, features, rpm, classify_res, freqs or {}, evidence, is_full_agent=True)
+            user_prompt = build_c4_c5_prompt(question, features, rpm, classify_res, freqs or {}, evidence, is_full_agent=True,
+                observed_peaks_hz=[envelope.peak_hz] if envelope and envelope.peak_hz else None)
 
         raw_llm_out, provider, model_name, llm_latency = call_llm(SYSTEM_PROMPT, user_prompt)
         if raw_llm_out:
             try:
                 parsed = parse_json(raw_llm_out)
             except Exception:
-                parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question)
+                parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question, fault=fault, envelope=envelope)
         else:
-            parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question)
+            parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question, fault=fault, envelope=envelope)
 
     diagnosis = Diagnosis(
         diagnosis=parsed.get("diagnosis", "Undetermined"),

@@ -8,6 +8,7 @@ class ClassifyResult(BaseModel):
     confidence: float         # 0.0 - 1.0
     anomaly_score: float
     top_features: List[str]   # e.g. ["kurtosis", "rms"]
+    source: str = "random_forest"   # "random_forest" or "threshold_rules" (nominal confidence)
 
 
 class EvidenceChunk(BaseModel):
