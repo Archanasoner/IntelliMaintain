@@ -7,6 +7,7 @@ xgboost
 sentence-transformers
 faiss-cpu
 rank-bm25
+snowballstemmer
 pypdf
 certifi
 cryptography  # the NSK manual is an encrypted PDF

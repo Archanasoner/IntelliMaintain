@@ -46,9 +46,9 @@ IMPERATIVES = {
 
 # How each fault is described in manuals
 FAULT_QUERY = {
-    'outer_race': 'flaking or spalling of the outer ring raceway: rolling surfaces spalled due to fatigue, actions and measures',
-    'inner_race': 'flaking or spalling of the inner ring raceway: rolling surfaces spalled due to fatigue, actions and measures',
-    'ball': 'flaking or spalling of balls and rolling elements: rolling surfaces spalled due to fatigue, actions and measures',
+    'outer_race': 'flaking or spalling of the outer ring raceway, rolling surfaces are spalled',
+    'inner_race': 'flaking or spalling of the inner ring raceway, rolling surfaces are spalled',
+    'ball': 'flaking or spalling of balls and rolling elements, rolling surfaces are spalled',
     'normal': 'monitoring a running machine: noise, vibration, temperature and lubricant condition',
 }
 
