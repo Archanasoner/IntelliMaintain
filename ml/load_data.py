@@ -1,8 +1,10 @@
+import re
 from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
+LOAD_RPM = {0: 1797.0, 1: 1772.0, 2: 1750.0, 3: 1730.0}  # nominal speed at each motor load (HP)
 TRAIN_FS_HZ = 48000.0  # sampling rate of the CWRU recordings listed below
 
 # CWRU 48k Drive End file numbers -> (label, fault size in mils, load in HP)
@@ -53,6 +55,26 @@ def load_signal(path, file_no):
             return m[others[0]].ravel()
         raise KeyError(f"{key} not found in {path.name}; keys: {list(m.keys())}")
     return m[key].ravel()
+
+
+def read_cwru_mat(source, name):
+    """
+    Reads one CWRU .mat file, from a path or an upload, whether named 123.mat or B007_1_123.mat.
+    Returns (signal, rpm or None, file number or None).
+    """
+    match = re.search(r"(\d+)\.mat$", name, re.I)
+    file_no = int(match.group(1)) if match else None
+    data = loadmat(source)
+    keys = [k for k in data if k.endswith("_DE_time")]
+    wanted = f"X{file_no:03d}_DE_time" if file_no is not None else None
+    key = wanted if wanted in keys else (keys[0] if len(keys) == 1 else None)
+    if key is None:
+        raise ValueError(f"Could not tell which drive-end signal to use. Found: {keys or 'none'}. "
+                         "Keep the original file name, for example 123.mat or B007_1_123.mat.")
+    known = FILE_INFO.get(file_no)
+    speed = data.get(key.replace("_DE_time", "RPM"))
+    rpm = float(speed.ravel()[0]) if speed is not None else (LOAD_RPM[known[2]] if known else None)
+    return data[key].ravel().astype(float), rpm, file_no if known else None
 
 
 def window_signal(x, size=2048, overlap=0.5):

@@ -7,3 +7,4 @@ data/raw/*
 .env
 .ipynb_checkpoints/
 data/manuals/
+.DS_Store

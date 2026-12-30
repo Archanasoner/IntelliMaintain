@@ -26,6 +26,7 @@ importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
 from agent.tools import ML_LOAD_ERROR, fault_frequency_calc
 from ml.envelope import envelope_spectrum
+from ml.load_data import FILE_INFO, read_cwru_mat
 from ml.stream_feeder import stream_generator, load_vibration_series, CWRU_SAMPLES, DEFAULT_SAMPLES_DIR
 from ml.edge_detector import process_edge_window
 from rag.retriever import get_retriever
@@ -521,7 +522,9 @@ These recordings were not used to train the model. Their true condition is liste
 
     uploaded_file = None
     if feed_choice == "Custom Telemetry Data: Upload CSV File":
-        uploaded_file = st.file_uploader("Upload raw vibration recording (columns: time_sec, vibration_g)", type=["csv"])
+        uploaded_file = st.file_uploader("Upload a vibration recording: CWRU .mat, or .csv with columns time_sec and vibration_g", type=["mat", "csv"])
+        mat_fs = st.radio("Sampling rate of a .mat file (it is not stored in the file)", [48000, 12000], horizontal=True,
+                          format_func=lambda v: f"{v // 1000} kHz" + (" (the model was trained on this)" if v == 48000 else ""))
 
     if feed_choice in channels:
         source_path = DEFAULT_SAMPLES_DIR / channels[feed_choice]["csv"]
@@ -538,11 +541,22 @@ These recordings were not used to train the model. Their true condition is liste
     copilot_placeholder = st.empty()
 
     if start_stream and source_path is None:
-        st.warning("Upload a CSV file first.")
+        st.warning("Upload a .mat or .csv file first.")
     elif start_stream:
         if ML_LOAD_ERROR:
             st.error("Random Forest model could not be loaded, so labels come from simple threshold rules. Fix: pip install -r requirements.txt")
-        series, fs = load_vibration_series(source_path)
+        known_file = None
+        if source_path is uploaded_file and uploaded_file.name.lower().endswith(".mat"):
+            try:
+                series, file_rpm, known_file = read_cwru_mat(uploaded_file, uploaded_file.name)
+            except Exception as e:
+                st.error(f"Could not read {uploaded_file.name}: {e}")
+                st.stop()
+            fs = float(mat_fs)
+            shaft_rpm = file_rpm or shaft_rpm
+            st.caption(f"{uploaded_file.name}: {len(series):,} samples at {fs / 1000:.0f} kHz, {shaft_rpm:.0f} RPM")
+        else:
+            series, fs = load_vibration_series(source_path)
         stream_df = pd.DataFrame({"time_sec": np.arange(len(series)) / fs, "vibration_g": series})
         stream_gen = stream_generator(stream_df, window_size=2048, step_size=512)
         copilot_triggered = False
@@ -795,6 +809,18 @@ REVIEWED BY (name, signature, date): ______________________________
                             st.write(f"- Step {t_rec.step} (`{t_rec.tool_name}`): {t_rec.output_summary} *({t_rec.duration_ms} ms)*")
 
             time.sleep(0.06)
+
+
+    if start_stream and source_path is not None:
+        if not copilot_triggered:
+            st.success("No fault detected in this recording. No maintenance report was needed.")
+        if known_file is not None:
+            truth, size, load = FILE_INFO[known_file]
+            answer = truth.replace("_", " ") + (f", 0.{size:03d} inch" if size else "")
+            seen = "The model never saw this recording in training." if load == 3 else (
+                "The model was trained on this recording, so a correct answer here does not show how accurate it is. "
+                "Use a 3 HP file for a fair test.")
+            st.info(f"Answer key, not used in the diagnosis: {answer}, {load} HP. {seen}")
 
 
 # ==============================================================================

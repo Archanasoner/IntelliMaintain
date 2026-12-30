@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
+from scipy.io import savemat
 
 os.environ["IM_CORPUS"] = "synthetic"  # same results whether or not the manuals are downloaded
 
@@ -18,6 +19,7 @@ import agent.tools as tools
 from agent.orchestrator import extract_grounded_actions, run_agent
 from ml.edge_detector import process_edge_window
 from ml.envelope import check_fault_tones
+from ml.load_data import read_cwru_mat
 from ml.stream_feeder import CWRU_SAMPLES, DEFAULT_SAMPLES_DIR, load_vibration_series
 from rag.retriever import MaintenanceRetriever
 from schemas import EvidenceChunk
@@ -140,6 +142,20 @@ class DiagnosisTests(unittest.TestCase):
             self.assertEqual(edge.is_anomaly, expected != "normal", sample["csv"])
             res = run_agent("Diagnose.", edge.features, rpm=sample["rpm"], signal=x[:9600], fs=fs)
             self.assertEqual(res.trace.fault_class, expected, sample["csv"])
+
+    def test_reads_uploaded_mat_files(self):
+        # Like the original 175.mat, this file holds a second signal that must be ignored
+        x = np.arange(5000.0)
+        buffer = io.BytesIO()
+        savemat(buffer, {"X217_DE_time": -x, "X175_DE_time": x, "X175RPM": 1774})
+        for name in ("175.mat", "IR014_1_175.mat"):
+            buffer.seek(0)
+            signal, rpm, file_no = read_cwru_mat(buffer, name)
+            self.assertTrue(np.array_equal(signal, x))
+            self.assertEqual((rpm, file_no), (1774.0, 175))
+        buffer.seek(0)
+        with self.assertRaises(ValueError):
+            read_cwru_mat(buffer, "renamed.mat")
 
     def test_no_synthetic_fallback(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(FileNotFoundError):
