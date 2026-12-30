@@ -2,7 +2,7 @@
 Hypothesis H2: does hybrid retrieval beat dense retrieval?
 
     python -m eval.run_retrieval                      # the published manuals in data/manuals
-    python -m eval.run_retrieval --corpus synthetic   # the old synthetic demo texts
+    python -m eval.run_retrieval --corpus synthetic   # development set, not for reporting
     python -m eval.run_retrieval --bge                # also test BGE embeddings (downloads the model)
 
 The queries were written, and their correct pages labelled, before any scores were looked at.
@@ -26,7 +26,7 @@ def load_queries(corpus):
     if corpus == "manuals":
         items = json.loads((HERE / "retrieval_queries_manuals.json").read_text(encoding="utf-8"))
         return [(q["query"], {(f, p) for f, pages in q["relevant"].items() for p in pages}) for q in items]
-    items = json.loads((HERE / "retrieval_queries.json").read_text(encoding="utf-8"))
+    items = json.loads((HERE.parent / "tests" / "fixtures" / "synthetic_queries.json").read_text(encoding="utf-8"))
     return [(q["query"], {(q["target_source"], q["target_page"])}) for q in items]
 
 
@@ -68,6 +68,8 @@ def main():
         results[f"{new}_minus_{base}_mrr_95ci"] = [low, high]
         print(f"{new} - {base}: MRR difference {diff.mean():+.3f}, 95% CI [{low}, {high}]")
 
+    if corpus == "synthetic":
+        return  # development set only, nothing to report
     out = HERE / "results" / f"retrieval_{corpus}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(results, indent=2), encoding="utf-8")

@@ -471,7 +471,7 @@ def run_agent(
                 )
                 fault = envelope.fault_class
             elif envelope.status == "no_tone" and fault != "normal":
-                warnings.append(f"Classifier says {fault}, but no matching fault tone was found in the signal.")
+                warnings.append(f"The signal check could not confirm {fault}. It misses many real faults, so this does not mean the label is wrong.")
             elif envelope.status == "inconclusive":
                 warnings.append(f"Fault-tone check inconclusive. {envelope.note}")
 

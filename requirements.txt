@@ -3,9 +3,7 @@ pandas
 scipy
 scikit-learn==1.9.1  # must match the version that saved ml/models/rf_final.joblib
 joblib
-xgboost
 sentence-transformers
-faiss-cpu
 rank-bm25
 snowballstemmer
 pypdf

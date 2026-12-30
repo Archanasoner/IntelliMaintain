@@ -2,7 +2,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
-RAW_DIR = Path("data/raw")
+RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 TRAIN_FS_HZ = 48000.0  # sampling rate of the CWRU recordings listed below
 
 # CWRU 48k Drive End file numbers -> (label, fault size in mils, load in HP)
@@ -10,7 +10,7 @@ FILE_INFO = {
     97: ("normal", 0, 0), 98: ("normal", 0, 1), 99: ("normal", 0, 2), 100: ("normal", 0, 3),
     109: ("inner_race", 7, 0), 110: ("inner_race", 7, 1), 111: ("inner_race", 7, 2), 112: ("inner_race", 7, 3),
     174: ("inner_race", 14, 0), 175: ("inner_race", 14, 1), 176: ("inner_race", 14, 2), 177: ("inner_race", 14, 3),
-    213: ("inner_race", 21, 0), 214: ("inner_race", 21, 1), 215: ("inner_race", 21, 2), 216: ("inner_race", 21, 3),
+    213: ("inner_race", 21, 0), 214: ("inner_race", 21, 1), 215: ("inner_race", 21, 2), 217: ("inner_race", 21, 3),
     122: ("ball", 7, 0), 123: ("ball", 7, 1), 124: ("ball", 7, 2), 125: ("ball", 7, 3),
     189: ("ball", 14, 0), 190: ("ball", 14, 1), 191: ("ball", 14, 2), 192: ("ball", 14, 3),
     226: ("ball", 21, 0), 227: ("ball", 21, 1), 228: ("ball", 21, 2), 229: ("ball", 21, 3),
@@ -47,6 +47,10 @@ def load_signal(path, file_no):
     m = loadmat(path)
     key = f"X{file_no:03d}_DE_time"
     if key not in m:
+        # A few original files store their signal under a neighbouring number; accept it if it is the only one
+        others = [k for k in m if k.endswith("_DE_time")]
+        if len(others) == 1:
+            return m[others[0]].ravel()
         raise KeyError(f"{key} not found in {path.name}; keys: {list(m.keys())}")
     return m[key].ravel()
 

@@ -1,12 +1,14 @@
 """
 Edge Detector: Sub-millisecond Tier 1 processing for real-time vibration stream.
-Computes rolling time-domain metrics, evaluates ISO thresholds, and triggers the AI Agent Copilot.
+Computes rolling time-domain metrics, checks fixed thresholds, and triggers the AI Agent Copilot.
 """
 import time
 from typing import Dict, Any, Tuple
 import numpy as np
 import scipy.stats
 from pydantic import BaseModel
+
+from ml.load_data import TRAIN_FS_HZ
 
 try:
     from ml.classify import classify_signal as real_ml_classify
@@ -52,7 +54,7 @@ def process_edge_window(window: np.ndarray, fs: float = 12000.0) -> EdgeResult:
     else:
         dominant_freq = 0.0
 
-    # 3. Anomaly Decision Logic (ISO 10816 + Spall Shock Threshold)
+    # 3. Anomaly Decision Logic (fixed project thresholds, not from a standard)
     is_critical = (kurt >= 6.0) or (crest >= 5.5) or (rms >= 0.35)
     is_warning = (kurt >= 4.2) or (crest >= 4.5) or (rms >= 0.22)
 
@@ -88,6 +90,13 @@ def process_edge_window(window: np.ndarray, fs: float = 12000.0) -> EdgeResult:
             ml_class = "normal"
             ml_conf = 0.93
 
+    # Some faults barely change kurtosis or RMS (CWRU 0.007 in ball fault). If the model was trained at
+    # this sampling rate and sees a fault, raise a warning even when the thresholds are not crossed.
+    if (not is_anomaly and ml_source == "random_forest" and ml_class != "normal"
+            and abs(fs - TRAIN_FS_HZ) <= 0.05 * TRAIN_FS_HZ):
+        status = "WARNING"
+        is_anomaly = True
+
     dur_ms = (time.perf_counter() - t0) * 1000.0
 
     return EdgeResult(
@@ -111,12 +120,12 @@ def process_edge_window(window: np.ndarray, fs: float = 12000.0) -> EdgeResult:
 if __name__ == "__main__":
     from ml.stream_feeder import stream_generator, DEFAULT_SAMPLES_DIR
 
-    sample_csv = DEFAULT_SAMPLES_DIR / "outer_race_fault.csv"
+    sample_csv = DEFAULT_SAMPLES_DIR / "cwru_outer_race_3hp.csv"
     gen = stream_generator(sample_csv, window_size=2048)
 
     print("Running Edge Detector Benchmark on 5 windows:")
     for i in range(5):
         w_idx, window, t_sec = next(gen)
-        edge_res = process_edge_window(window)
+        edge_res = process_edge_window(window, fs=TRAIN_FS_HZ)
         print(f"Window {w_idx} (t={t_sec}s) | Latency: {edge_res.processing_ms}ms | Status: {edge_res.status:8s} | "
               f"Kurtosis: {edge_res.features['kurtosis']:5.2f} | ML Class: {edge_res.ml_class} ({edge_res.ml_confidence})")

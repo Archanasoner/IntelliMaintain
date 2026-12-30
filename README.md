@@ -13,19 +13,26 @@ streamlit run app/dashboard.py
 ## Test and evaluate
 ```
 python -m unittest discover tests
+python -m ml.download_cwru                   # original CWRU recordings, about 250 MB
+python -m ml.train                           # retrains the model on 0-2 HP
+python -m eval.run_ablation                  # C0-C5 and H4 on unseen 3 HP recordings
 python -m eval.run_retrieval                 # H2: dense vs BM25 vs hybrid
 python -m eval.run_retrieval --bge           # also BGE embeddings (downloads a 130 MB model)
-python -m eval.run_ablation --data samples   # C0-C5 on the simulated demo signals
-python -m eval.run_ablation --data cwru      # C0-C5 on real CWRU files in data/raw
 python -m agent.test_stress_h4               # H4 with a live LLM (needs GEMINI_API_KEY)
 ```
-Results are saved in `eval/results/`.
+Results are saved in `ml/results/` and `eval/results/`.
+
+## Where the data comes from
+- **Signals:** Case Western Reserve University Bearing Data Center, https://engineering.case.edu/bearingdatacenter.
+  The demo signals are unmodified excerpts from recordings the model never saw (`data/samples/SOURCE.md`).
+- **Manuals:** published SKF, NSK and NASA documents, listed in `rag/sources.json`. They are copyrighted, so
+  each person downloads their own copy. Citations use PDF page numbers.
+- `tests/fixtures/` holds simulated signals and synthetic texts. Only the automated tests use them.
 
 ## Known limits
-- The demo signals in `data/samples/` appear to be simulated, not CWRU recordings.
-- With no PDFs in `data/manuals/`, the app cites the texts in `rag/corpus/`. Those are synthetic,
-  named `SYNTHETIC_*`, and must not be presented as SKF, NSK or ISO publications.
-- The manuals are copyrighted, so they are not in this repository. `rag/sources.json` lists where they come from.
-- Page numbers in citations are PDF pages. NSK's PDF shows two printed pages on each PDF page.
-- The manuals give the same advice for spalling on either ring, so advice for ring faults is similar.
-- The Random Forest was trained on 48 kHz data; its confidence is unreliable at other sampling rates.
+- CWRU has the same bearings at every load, so real machines will be harder than our 3 HP test.
+- The signal check finds only faults with a clear repeating impact: 3 of the 9 faulty 3 HP recordings.
+- Kurtosis and RMS alarm limits are project settings, not values from an ISO standard.
+- The Random Forest is only valid for 48 kHz signals from this test rig. Its confidence is not calibrated.
+- The manuals give the same advice for spalling on either ring.
+- The default report is written by fixed rules. The Gemini mode has not been evaluated.

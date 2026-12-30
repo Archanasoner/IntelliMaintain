@@ -29,12 +29,12 @@ def ssl_context():
         return ssl.create_default_context()
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, magic: bytes = b"%PDF") -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=90, context=ssl_context()) as response:
+    with urllib.request.urlopen(request, timeout=180, context=ssl_context()) as response:
         data = response.read()
-    if not data.startswith(b"%PDF"):
-        raise ValueError("the site returned a web page instead of a PDF")
+    if not data.startswith(magic):
+        raise ValueError("the site returned a web page instead of the file")
     return data
 
 

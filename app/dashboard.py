@@ -26,7 +26,7 @@ importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
 from agent.tools import ML_LOAD_ERROR, fault_frequency_calc
 from ml.envelope import envelope_spectrum
-from ml.stream_feeder import stream_generator, load_vibration_series, DEFAULT_SAMPLES_DIR
+from ml.stream_feeder import stream_generator, load_vibration_series, CWRU_SAMPLES, DEFAULT_SAMPLES_DIR
 from ml.edge_detector import process_edge_window
 from rag.retriever import get_retriever
 
@@ -449,19 +449,24 @@ app_mode = st.sidebar.radio(
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("<div style='font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;'>Asset Physical Specifications</div>", unsafe_allow_html=True)
-shaft_rpm = st.sidebar.number_input("Nominal Rotational Speed (RPM)", value=1797.0, step=10.0)
-bearing_spec = st.sidebar.selectbox("Installed Bearing Model", ["SKF 6205-2RS (Deep Groove Ball)", "SKF 6204", "SKF 6206", "Custom Laboratory Rig"])
+shaft_rpm = st.sidebar.number_input("Shaft Speed for Uploaded Data (RPM)", value=1730.0, step=10.0,
+                                    help="The CWRU demo channels use the speed of their own recording, about 1730 RPM.")
+bearing_spec = "SKF 6205-2RS"
+st.sidebar.caption("Bearing: SKF 6205-2RS (CWRU drive end). Fault frequencies are calculated for this bearing only.")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("<div style='font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;'>Diagnostic Reasoning Configuration</div>", unsafe_allow_html=True)
 engine_mode = st.sidebar.radio(
     "Inference Engine",
-    ["Edge Diagnostic Engine (Sub-50ms)", "Cloud Generative Inference (Gemini)"],
+    ["Edge Diagnostic Engine (local rules)", "Cloud Generative Inference (Gemini)"],
     index=0,
-    help="Edge Diagnostic Engine performs deterministic kinematics calculations and RAG retrieval locally in under 50ms."
+    help="The local engine writes the report from fixed templates, the signal analysis and the retrieved manual pages. It does not use an LLM."
 )
-if get_retriever().corpus == "synthetic":
-    st.warning("Citations come from SYNTHETIC demo texts, not published manuals. To use real ones: python -m rag.download_manuals")
+try:
+    get_retriever()
+except FileNotFoundError as e:
+    st.error(str(e))
+    st.stop()
 
 use_fast_mode = "Edge Diagnostic" in engine_mode
 
@@ -488,7 +493,7 @@ def render_top_header(title: str, subtitle: str):
 if app_mode == "Real-Time Telemetry Acquisition":
     render_top_header(
         title="Asset Telemetry Monitoring & Supervisory Copilot",
-        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Demo feeds: simulated signals"
+        subtitle="Demo signals: original CWRU Bearing Data Center recordings, 2 HP Reliance motor, drive end, 48 kHz, 3 HP load"
     )
 
     # Blind Protocol Notice
@@ -497,22 +502,19 @@ if app_mode == "Real-Time Telemetry Acquisition":
 <div>
 <span class="status-badge badge-blind">Protocol: Unlabelled Sensor Input</span>
 <span style="color: var(--text-secondary); font-size: 0.85rem; margin-left: 12px;">
-Input channels provide raw acceleration signals without prior classification labels. The diagnostic engine classifies defects via physical waveform kinematics.
+These recordings were not used to train the model. Their true condition is listed in data/samples/SOURCE.md.
 </span>
 </div>
-<div style="color: var(--text-muted); font-size: 0.78rem; font-family: monospace;">ISO 10816-3 Compliant</div>
 </div>
 """)
 
+    channels = {f"Channel {n}: CWRU recording {s['file_no']}.mat": s for n, s in enumerate(CWRU_SAMPLES, 1)}
     feed_col1, feed_col2 = st.columns([2.5, 1])
     with feed_col1:
         feed_choice = st.selectbox(
             "Select Telemetry Signal Channel",
             [
-                "Channel 1: Motor Drive-End Sensor (Telemetry Feed A-104)",
-                "Channel 2: Motor Drive-End Sensor (Telemetry Feed B-209)",
-                "Channel 3: Motor Drive-End Sensor (Telemetry Feed C-097)",
-                "Channel 4: Laboratory Motor Testbed (50Hz AC Feed)",
+                *channels,
                 "Custom Telemetry Data: Upload CSV File"
             ]
         )
@@ -521,13 +523,11 @@ Input channels provide raw acceleration signals without prior classification lab
     if feed_choice == "Custom Telemetry Data: Upload CSV File":
         uploaded_file = st.file_uploader("Upload raw vibration recording (columns: time_sec, vibration_g)", type=["csv"])
 
-    file_map = {
-        "Channel 1: Motor Drive-End Sensor (Telemetry Feed A-104)": DEFAULT_SAMPLES_DIR / "outer_race_fault.csv",
-        "Channel 2: Motor Drive-End Sensor (Telemetry Feed B-209)": DEFAULT_SAMPLES_DIR / "inner_race_fault.csv",
-        "Channel 3: Motor Drive-End Sensor (Telemetry Feed C-097)": DEFAULT_SAMPLES_DIR / "normal_baseline.csv",
-        "Channel 4: Laboratory Motor Testbed (50Hz AC Feed)": DEFAULT_SAMPLES_DIR / "college_lab_sample_1440rpm.csv",
-    }
-    source_path = uploaded_file if uploaded_file is not None else file_map.get(feed_choice, DEFAULT_SAMPLES_DIR / "outer_race_fault.csv")
+    if feed_choice in channels:
+        source_path = DEFAULT_SAMPLES_DIR / channels[feed_choice]["csv"]
+        shaft_rpm = channels[feed_choice]["rpm"]
+    else:
+        source_path = uploaded_file
 
     col_btn1, col_btn2, col_btn3 = st.columns([1.5, 1.2, 3])
     start_stream = col_btn1.button("Acquire Telemetry Stream", type="primary")
@@ -537,7 +537,9 @@ Input channels provide raw acceleration signals without prior classification lab
     chart_placeholder = st.empty()
     copilot_placeholder = st.empty()
 
-    if start_stream:
+    if start_stream and source_path is None:
+        st.warning("Upload a CSV file first.")
+    elif start_stream:
         if ML_LOAD_ERROR:
             st.error("Random Forest model could not be loaded, so labels come from simple threshold rules. Fix: pip install -r requirements.txt")
         series, fs = load_vibration_series(source_path)
@@ -545,6 +547,7 @@ Input channels provide raw acceleration signals without prior classification lab
         stream_gen = stream_generator(stream_df, window_size=2048, step_size=512)
         copilot_triggered = False
 
+        # An uploaded file can be shorter than 12 windows; the generator loops back to the start
         for w_idx in range(12):
             w_num, window, t_sec = next(stream_gen)
             edge_res = process_edge_window(window, fs=fs)
@@ -746,18 +749,18 @@ Execute physical on-site checks before authorizing mechanical disassembly:
                     
                     b_auth, b_edit, b_dismiss = st.columns([1.5, 1.2, 1.2])
                     if b_auth.button("Authorize Maintenance Work Order", key="auth_btn", type="primary"):
-                        st.success("Work Order Authorized. Dispatched to Plant Maintenance Information System (CMMS).")
+                        st.success("Approved in this session only. This demo is not connected to a maintenance system.")
                     if b_edit.button("Modify Repair Protocol", key="edit_btn"):
                         st.text_area("Adjusted Corrective Actions:", value=diag.recommended_actions)
                     if b_dismiss.button("Dismiss Alert as False Positive", key="dismiss_btn"):
-                        st.info("Notice dismissed. Logged in audit trail as false positive.")
+                        st.info("Dismissed in this session only. Nothing is stored.")
 
                     # Download Formal Work Order
                     work_order_text = f"""================================================================================
-OFFICIAL INDUSTRIAL MAINTENANCE WORK ORDER
-Plant Asset ID: Reliance Induction Motor DE-04 | Bearing: {bearing_spec}
+DRAFT MAINTENANCE WORK ORDER (generated by a student project, not approved)
+Signal source: {feed_choice} | Bearing: {bearing_spec}
 Operating Velocity: {shaft_rpm} RPM | Diagnostic Status: {edge_res.status}
-Issuing System: IntelliMaintain Predictive Maintenance Platform
+Prepared by: IntelliMaintain
 ================================================================================
 
 1. DIAGNOSIS
@@ -766,7 +769,7 @@ Issuing System: IntelliMaintain Predictive Maintenance Platform
 2. TRANSDUCER & KINEMATICS EVIDENCE
 {diag.sensor_evidence}
 
-3. PRESCRIBED REPAIR ACTIONS & RELEVANT STANDARDS
+3. RECOMMENDED ACTIONS & SOURCES
 {diag.recommended_actions}
 
 4. UNCERTAINTY STATEMENT & MODEL VERIFICATION
@@ -775,13 +778,13 @@ Issuing System: IntelliMaintain Predictive Maintenance Platform
 5. FIELD TECHNICIAN CHECKLIST
 {diag.human_should_verify}
 
-AUTHORIZATION: SIGNED OFF BY SUPERVISORY RELIABILITY ENGINEER
+REVIEWED BY (name, signature, date): ______________________________
 ================================================================================
 """
                     st.download_button(
-                        label="Export Official Work Order Document (.txt)",
+                        label="Export Draft Work Order (.txt)",
                         data=work_order_text,
-                        file_name="IntelliMaintain_Official_Work_Order.txt",
+                        file_name="IntelliMaintain_Draft_Work_Order.txt",
                         mime="text/plain"
                     )
 
