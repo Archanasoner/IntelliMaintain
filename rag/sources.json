@@ -1,0 +1,13 @@
+[
+ {"file": "SKF_Bearing_Damage_and_Failure_Analysis.pdf", "publisher": "SKF", "title": "Bearing damage and failure analysis",
+  "urls": ["https://cdn.skfmediahub.skf.com/api/public/093168a92d25cc46/pdf_preview_medium/093168a92d25cc46_pdf_preview_medium.pdf"]},
+ {"file": "NSK_New_Bearing_Doctor.pdf", "publisher": "NSK", "title": "New Bearing Doctor",
+  "urls": ["https://www.nsk.com/common/data/ctrgPdf/bearings/e7005c.pdf",
+           "https://www.nsk.com/content/dam/nsk/am/en_us/documents/bearings-americas/Bearing-Doctor.pdf"]},
+ {"file": "DSTO_RR_0013_Bearing_Vibration_Review.pdf", "publisher": "DSTO, Australian Department of Defence", "title": "A Review of Rolling Element Bearing Vibration: Detection, Diagnosis and Prognosis (I. Howard, 1994)",
+  "urls": ["https://apps.dtic.mil/sti/pdfs/ADA291123.pdf"]},
+ {"file": "NASA_TM_108491_Bearing_Defect_Signatures.pdf", "publisher": "NASA", "title": "Bearing Defect Signature Analysis Using Advanced Nonlinear Signal Analysis in a Controlled Environment (1995)",
+  "urls": ["https://ntrs.nasa.gov/api/citations/19950021943/downloads/19950021943.pdf"]},
+ {"file": "USBR_FIST_2-4_Lubrication_2004.pdf", "publisher": "US Bureau of Reclamation", "title": "FIST Volume 2-4: Lubrication of Powerplant Equipment (July 2004)",
+  "urls": ["https://webarchive.library.unt.edu/web/20121017092118/http:/www.usbr.gov/power/data/fist/fist2_4/vol2-4.pdf"]}
+]

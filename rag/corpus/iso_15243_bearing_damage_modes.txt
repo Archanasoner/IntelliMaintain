@@ -1,7 +1,7 @@
 --- DOCUMENT METADATA ---
-SOURCE: ISO_15243_rolling_bearings_damage.pdf
-TITLE: ISO 15243: Rolling Bearings - Damage and Failures - Classification, Characteristics and Causes
-AUTHOR: International Organization for Standardization
+SOURCE: SYNTHETIC_damage_modes
+TITLE: (Synthetic) ISO 15243: Rolling Bearings - Damage and Failures - Classification, Characteristics and Causes
+AUTHOR: Written for this project. Not a publication of any manufacturer or standards body.
 PAGES: 1 to 52
 
 [PAGE 4]

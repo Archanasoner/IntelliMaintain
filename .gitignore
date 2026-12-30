@@ -6,3 +6,4 @@ data/raw/*
 !data/raw/.gitkeep
 .env
 .ipynb_checkpoints/
+data/manuals/

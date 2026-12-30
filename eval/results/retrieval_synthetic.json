@@ -1,4 +1,12 @@
 {
+  "corpus": "synthetic",
+  "documents": [
+    "SYNTHETIC_damage_modes",
+    "SYNTHETIC_fault_analysis_guide",
+    "SYNTHETIC_incident_logs",
+    "SYNTHETIC_maintenance_handbook",
+    "SYNTHETIC_vibration_severity"
+  ],
   "n_queries": 44,
   "k": 3,
   "dense": {

@@ -1,0 +1,437 @@
+[
+ {
+  "query": "washboard pattern on the raceway caused by electric current",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    28,
+    53,
+    54,
+    55,
+    75,
+    76
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    17
+   ]
+  }
+ },
+ {
+  "query": "how to stop electric current damaging a motor bearing",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    28,
+    74,
+    75
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    17
+   ]
+  }
+ },
+ {
+  "query": "bearing rusted after water got in",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    28,
+    50,
+    69,
+    70
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    17
+   ]
+  }
+ },
+ {
+  "query": "reddish brown marks where the ring moved slightly on its seat",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    51,
+    71,
+    72
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    15
+   ]
+  }
+ },
+ {
+  "query": "standby machine bearing damaged by vibration from nearby machines",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    26,
+    52,
+    73
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    15
+   ]
+  }
+ },
+ {
+  "query": "rollers sliding because the load is too light",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    48,
+    49,
+    68
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    10
+   ]
+  }
+ },
+ {
+  "query": "material torn from one surface and stuck to the other",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    48,
+    68,
+    99,
+    102
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    10
+   ]
+  }
+ },
+ {
+  "query": "dents from hammering the bearing during mounting",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    26,
+    56,
+    57,
+    77,
+    78
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    13
+   ]
+  }
+ },
+ {
+  "query": "hard particles pressed into the raceway leaving dents",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    23,
+    58,
+    79,
+    80
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    13
+   ]
+  }
+ },
+ {
+  "query": "inner ring turning on the shaft",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    24
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    16
+   ]
+  }
+ },
+ {
+  "query": "outer ring creeping in the housing",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    24
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    16
+   ]
+  }
+ },
+ {
+  "query": "lock nut came loose on the shaft",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    25
+   ]
+  }
+ },
+ {
+  "query": "bent lock washer tabs rubbing on the cage",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    29
+   ]
+  }
+ },
+ {
+  "query": "shaft shoulder too high and touching the seal",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    29
+   ]
+  }
+ },
+ {
+  "query": "housing pinches the outer ring into an oval",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    19,
+    37
+   ]
+  }
+ },
+ {
+  "query": "shaft much hotter than the housing",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    18
+   ]
+  }
+ },
+ {
+  "query": "bearing pushed too far up a tapered seat",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    18
+   ]
+  }
+ },
+ {
+  "query": "how much grease to put in the bearing and housing",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    14
+   ]
+  }
+ },
+ {
+  "query": "oil seal fitted the wrong way round",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    17
+   ]
+  }
+ },
+ {
+  "query": "checking whether the wrong oil or grease was chosen",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    15
+   ]
+  }
+ },
+ {
+  "query": "path pattern when the outer ring is misaligned",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    36
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    6
+   ]
+  }
+ },
+ {
+  "query": "spalls keep growing, when should the machine be stopped",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    7,
+    43
+   ]
+  }
+ },
+ {
+  "query": "cracks starting under the surface from repeated stress",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    42,
+    43
+   ]
+  }
+ },
+ {
+  "query": "surface distress because the oil film is too thin",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    44,
+    45,
+    64,
+    65
+   ]
+  }
+ },
+ {
+  "query": "raceway polished like a mirror",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    47
+   ]
+  }
+ },
+ {
+  "query": "cracks caused by frictional heat from sliding",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    61,
+    83
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    11
+   ]
+  }
+ },
+ {
+  "query": "ring cracked through after repeated bending",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    60,
+    82
+   ]
+  }
+ },
+ {
+  "query": "ring broken by rough treatment or overloading",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    59,
+    81,
+    100
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    11
+   ]
+  }
+ },
+ {
+  "query": "why did the cage break or deform",
+  "relevant": {
+   "NSK_New_Bearing_Doctor.pdf": [
+    12,
+    13
+   ]
+  }
+ },
+ {
+  "query": "bearing changed colour from overheating",
+  "relevant": {
+   "NSK_New_Bearing_Doctor.pdf": [
+    18
+   ]
+  }
+ },
+ {
+  "query": "bearing seized from sudden overheating",
+  "relevant": {
+   "NSK_New_Bearing_Doctor.pdf": [
+    16
+   ]
+  }
+ },
+ {
+  "query": "listening to bearing noise with a stethoscope",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    8
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    5
+   ]
+  }
+ },
+ {
+  "query": "should I wear gloves when handling bearings",
+  "relevant": {
+   "NSK_New_Bearing_Doctor.pdf": [
+    4
+   ]
+  }
+ },
+ {
+  "query": "grease consistency numbers and where each is used",
+  "relevant": {
+   "NSK_New_Bearing_Doctor.pdf": [
+    5
+   ]
+  }
+ },
+ {
+  "query": "list of ISO 15243 failure modes",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    40,
+    41,
+    94
+   ]
+  }
+ },
+ {
+  "query": "cleaning a bearing with solvent before inspection",
+  "relevant": {
+   "SKF_Bearing_Damage_and_Failure_Analysis.pdf": [
+    10
+   ],
+   "NSK_New_Bearing_Doctor.pdf": [
+    6
+   ]
+  }
+ },
+ {
+  "query": "envelope detection using the Hilbert transform",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    18,
+    20
+   ]
+  }
+ },
+ {
+  "query": "advantages of acoustic emission sensors over accelerometers",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    14,
+    18,
+    44
+   ]
+  }
+ },
+ {
+  "query": "sidebands at shaft speed around the inner race frequency",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    16,
+    19,
+    27,
+    30,
+    35
+   ]
+  }
+ },
+ {
+  "query": "cage frequency modulation for a rolling element defect",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    16,
+    30,
+    31,
+    39
+   ]
+  }
+ },
+ {
+  "query": "space shuttle turbopump ball bearing wear",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    38,
+    39,
+    40
+   ]
+  }
+ },
+ {
+  "query": "scratches made in test bearings to imitate early spalling",
+  "relevant": {
+   "NASA_TM_108491_Bearing_Defect_Signatures.pdf": [
+    15
+   ]
+  }
+ }
+]

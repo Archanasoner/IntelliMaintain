@@ -1,7 +1,6 @@
 """
 IntelliMaintain: Industrial Condition Monitoring & Supervisory Diagnostics Platform
 Architecture: Two-Tier Edge Anomaly Detection + Grounded LLM Advisory
-Standards Compliance: ISO 15243 (Bearing Damage Modes), ISO 10816-3 (Vibration Severity)
 Theme Support: Dual Mode (Obsidian Midnight Dark & Modern Precision Light) with Sidebar Moon/Sun Toggle
 """
 import os
@@ -461,6 +460,9 @@ engine_mode = st.sidebar.radio(
     index=0,
     help="Edge Diagnostic Engine performs deterministic kinematics calculations and RAG retrieval locally in under 50ms."
 )
+if get_retriever().corpus == "synthetic":
+    st.warning("Citations come from SYNTHETIC demo texts, not published manuals. To use real ones: python -m rag.download_manuals")
+
 use_fast_mode = "Edge Diagnostic" in engine_mode
 
 edge_threshold = st.sidebar.slider("Kurtosis Display Limit", min_value=3.5, max_value=7.0, value=4.5, step=0.1)
@@ -486,7 +488,7 @@ def render_top_header(title: str, subtitle: str):
 if app_mode == "Real-Time Telemetry Acquisition":
     render_top_header(
         title="Asset Telemetry Monitoring & Supervisory Copilot",
-        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Demo feeds: simulated signals | Standards: ISO 15243 & ISO 10816-3"
+        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Demo feeds: simulated signals"
     )
 
     # Blind Protocol Notice
@@ -715,7 +717,7 @@ Engine: {trace.llm_provider} | Response: {agent_dur:.0f} ms
                     render_html(f"""
 <div class="unified-solution-card">
 <div class="card-title" style="color: var(--accent-green); margin-bottom: 12px;">
-Mandatory Repair Protocols & Literature Grounding
+Recommended Actions & Sources
 </div>
 <div class="unified-solution-content">
 {unified_steps_html}
@@ -885,10 +887,12 @@ Prescribed Maintenance Protocols & Standards Evidence
 elif app_mode == "Maintenance Standards Repository":
     render_top_header(
         title="Industrial Maintenance Standards Knowledge Base",
-        subtitle="Direct search repository: ISO 15243, SKF Bearing Diagnostic Handbooks, NSK Guidelines, and Historical Plant RCA Records."
+        subtitle="Search the maintenance documents used by the advisory engine."
     )
 
     retriever = get_retriever()
+    if retriever.corpus == "manuals":
+        st.success("Searching published manuals: " + ", ".join(sorted({c["source"] for c in retriever.chunks})) + ". Page numbers are PDF pages.")
     search_q = st.text_input("Enter Engineering Search Terms", value="outer race spalling fatigue failure repair")
     search_k = st.slider("Maximum Retrieved Excerpts", 1, 6, 3)
 

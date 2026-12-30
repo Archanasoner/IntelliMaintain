@@ -1,7 +1,7 @@
 --- DOCUMENT METADATA ---
-SOURCE: General_Condition_Monitoring_Std_ISO10816.pdf
-TITLE: ISO 10816: Mechanical Vibration - Evaluation of Machine Vibration by Measurements on Non-Rotating Parts
-AUTHOR: International Organization for Standardization
+SOURCE: SYNTHETIC_vibration_severity
+TITLE: (Synthetic) ISO 10816: Mechanical Vibration - Evaluation of Machine Vibration by Measurements on Non-Rotating Parts
+AUTHOR: Written for this project. Not a publication of any manufacturer or standards body.
 PAGES: 1 to 24
 
 [PAGE 4]

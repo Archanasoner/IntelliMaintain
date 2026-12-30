@@ -6,6 +6,7 @@ An Evidence-Grounded AI Copilot for Industrial Predictive Maintenance
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+python -m rag.download_manuals   # gets the real manuals
 streamlit run app/dashboard.py
 ```
 
@@ -21,6 +22,9 @@ Results are saved in `eval/results/`.
 
 ## Known limits
 - The demo signals in `data/samples/` appear to be simulated, not CWRU recordings.
-- The texts in `rag/corpus/` have not been checked against the original SKF, NSK and ISO
-  publications. Do not present their page citations as real until that is done.
+- With no PDFs in `data/manuals/`, the app cites the texts in `rag/corpus/`. Those are synthetic,
+  named `SYNTHETIC_*`, and must not be presented as SKF, NSK or ISO publications.
+- The manuals are copyrighted, so they are not in this repository. `rag/sources.json` lists where they come from.
+- Page numbers in citations are PDF pages. NSK's PDF shows two printed pages on each PDF page.
+- The manuals give the same advice for spalling on either ring, so advice for ring faults is similar.
 - The Random Forest was trained on 48 kHz data; its confidence is unreliable at other sampling rates.

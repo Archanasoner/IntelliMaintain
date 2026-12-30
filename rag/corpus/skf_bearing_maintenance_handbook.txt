@@ -1,7 +1,7 @@
 --- DOCUMENT METADATA ---
-SOURCE: SKF_bearing_fault_analysis_guide.pdf
-TITLE: SKF Bearing Maintenance, Installation, and Failure Analysis Handbook
-AUTHOR: SKF Group Technical Services
+SOURCE: SYNTHETIC_fault_analysis_guide
+TITLE: (Synthetic) SKF Bearing Maintenance, Installation, and Failure Analysis Handbook
+AUTHOR: Written for this project. Not a publication of any manufacturer or standards body.
 PAGES: 1 to 64
 
 [PAGE 8]

@@ -1,15 +1,26 @@
 """Run from the repository root:  python -m unittest discover tests"""
+import contextlib
+import io
+import os
+import re
 import runpy
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import numpy as np
 
+os.environ["IM_CORPUS"] = "synthetic"  # same results whether or not the manuals are downloaded
+
 import agent.tools as tools
-from agent.orchestrator import run_agent
+from agent.orchestrator import extract_grounded_actions, run_agent
 from ml.edge_detector import process_edge_window
 from ml.envelope import check_fault_tones
 from ml.stream_feeder import DEFAULT_SAMPLES_DIR, load_vibration_series
+from rag.retriever import MaintenanceRetriever
+from schemas import EvidenceChunk
 
 FREQS = tools.fault_frequency_calc(1797)
 
@@ -53,7 +64,7 @@ class DiagnosisTests(unittest.TestCase):
 
     def test_answer_ignores_words_in_the_question(self):
         ws, fs = windows("inner_race_fault.csv")
-        for q in ("Channel A-104 outer race BPFO", "normal college feed", "ball cage"):
+        for q in ("Channel A-104 outer race BPFO", "VFD electrical fluting", "grease lubrication", "normal college feed", "ball cage"):
             self.assertIn("inner raceway", diagnose(ws[0], fs, q).diagnosis.diagnosis)
 
     def test_missing_model_is_reported(self):
@@ -69,9 +80,50 @@ class DiagnosisTests(unittest.TestCase):
 
     def test_h4_script_reports_no_result_without_an_llm(self):
         with mock.patch("agent.llm.call_llm", return_value=("", "mock", "none", 0.0)):
-            with self.assertRaises(SystemExit) as stop:
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
                 runpy.run_module("agent.test_stress_h4")
         self.assertIn("NO RESULT", str(stop.exception))
+
+    def test_every_citation_was_retrieved(self):
+        ws, fs = windows("outer_race_fault.csv")
+        for q in ("Diagnose.", "VFD electrical fluting", "grease lubrication"):
+            d = diagnose(ws[0], fs, q).diagnosis
+            retrieved = {f"[{e.source}, p.{e.page}]" for e in d.document_evidence}
+            text = " ".join([d.diagnosis, d.sensor_evidence, d.recommended_actions, d.uncertainty, d.human_should_verify])
+            self.assertLessEqual(set(re.findall(r"\[[^\[\]]+, p\.\d+\]", text)), retrieved)
+
+    def test_actions_come_from_running_text(self):
+        page = EvidenceChunk(source="Manual.pdf", page=7, score=1.0, text=(
+            "Flaking is caused by overload.\nReplace the bearing and check the\nhousing for wear before restarting. "
+            "The bearing seat should be inspected for correct shape and fit."))
+        actions = extract_grounded_actions([page])
+        self.assertEqual(len(actions), 2)
+        self.assertTrue(all(a.endswith("[Manual.pdf, p.7]") for a in actions))
+        page.text = "Flaking is caused by overload of the raceway surface."
+        self.assertNotIn("[", extract_grounded_actions([page])[0])
+
+    def test_actions_come_from_manual_bullets(self):
+        page = EvidenceChunk(source="Manual.pdf", page=9, score=1.0, text=(
+            "Outer ring creep\n• Outer ring colour\nActions:\n• Check the shaft and\nhousing seats for wear\n"
+            "• Replace the bearing if the ring has turned"))
+        self.assertEqual(extract_grounded_actions([page]), [
+            "Check the shaft and housing seats for wear [Manual.pdf, p.9]",
+            "Replace the bearing if the ring has turned [Manual.pdf, p.9]"])
+
+    def test_only_bullets_under_an_advice_heading_count(self):
+        page = EvidenceChunk(source="Manual.pdf", page=9, score=1.0, text=(
+            "38 Rolling surfaces are spalled\nConsiderations during operation:\n• Causes include thin oil film.\n"
+            "Actions:\n• Select appropriate fits\n• Solution codes 39 and 41.\n39 Etching of rolling surfaces\n• Occurs at standstill."))
+        self.assertEqual(extract_grounded_actions([page]), ["Select appropriate fits [Manual.pdf, p.9]"])
+
+    def test_reads_a_real_pdf(self):
+        docs = Path(__file__).resolve().parent.parent / "docs"
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(next(docs.glob("*.pdf")), Path(tmp) / "Guide.pdf")
+            r = MaintenanceRetriever(corpus="manuals", manuals_dir=Path(tmp))
+            hits = r.retrieve("bearing fault frequency", k=3)
+        self.assertEqual(r.corpus, "manuals")
+        self.assertEqual({h.source for h in hits}, {"Guide.pdf"})
 
 
 if __name__ == "__main__":
