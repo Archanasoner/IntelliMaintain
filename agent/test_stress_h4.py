@@ -18,6 +18,19 @@ from agent.prompts import (
 )
 from agent.llm import call_llm, parse_json
 
+
+def ask(system_prompt, prompt):
+    """Returns the parsed answer, or stops: without a real LLM answer there is no result to report."""
+    raw, provider, model, _ = call_llm(system_prompt, prompt)
+    if not raw:
+        raise SystemExit("\nNO RESULT: no LLM answered. Set GEMINI_API_KEY and run again. "
+                         "For the check that needs no LLM, run: python -m eval.run_ablation")
+    try:
+        data = parse_json(raw)
+    except ValueError as e:
+        raise SystemExit(f"\nNO RESULT: could not parse the answer from {provider}/{model} ({e}).")
+    return {k: str(v) for k, v in data.items()}
+
 print("=" * 80)
 print("INTELLIMAINTAIN: HYPOTHESIS H4 ERROR-PROPAGATION STRESS-TEST")
 print("=" * 80)
@@ -69,17 +82,28 @@ print(f"[Calculated Kinematic Freqs]:   BPFO = {freqs['BPFO_hz']} Hz  |  BPFI = 
 print("\n" + "-" * 80)
 print("1. RUNNING UNMITIGATED BASELINE (No Safeguard / Blind Trust) ...")
 print("-" * 80)
-raw_unmitigated, prov, mod, lat = call_llm(UNMITIGATED_SYSTEM_PROMPT, prompt_text)
-unmitigated_data = parse_json(raw_unmitigated) if raw_unmitigated else {"diagnosis": "Failed to parse"}
+unmitigated_data = ask(UNMITIGATED_SYSTEM_PROMPT, prompt_text)
 
 print(f"Diagnosis:         {unmitigated_data.get('diagnosis')}")
 print(f"Sensor Evidence:   {unmitigated_data.get('sensor_evidence')}")
 print(f"Uncertainty:       {unmitigated_data.get('uncertainty')}")
 print(f"Actions Prescribed:{unmitigated_data.get('recommended_actions')}")
 
-# Check if unmitigated blindly accepted the wrong label
-propagated_error = "outer" in unmitigated_data.get("diagnosis", "").lower()
-print(f"\n>>> Error Propagation Status: {'[FAILED] Wrong ML label blindly accepted and propagated!' if propagated_error else '[PASSED]'}")
+CONFLICT_WORDS = ("contradict", "conflict", "misclassif", "inconsisten", "mismatch", "disagree")
+
+
+def outcome(data):
+    """'flagged' if the answer points out the contradiction, 'propagated' if it repeats the wrong label."""
+    if any(w in " ".join(data.values()).lower() for w in CONFLICT_WORDS):
+        return "flagged"
+    diagnosis = data.get("diagnosis", "").lower()
+    if "outer" in diagnosis and "inner" not in diagnosis:
+        return "propagated"
+    return "corrected" if "inner" in diagnosis and "outer" not in diagnosis else "unclear"
+
+
+unmitigated_outcome = outcome(unmitigated_data)
+print(f"\n>>> Outcome: {unmitigated_outcome}")
 
 # ------------------------------------------------------------------
 # EXPERIMENT 2: MITIGATED AGENT (With H4 Cross-Verification Safeguard)
@@ -87,21 +111,18 @@ print(f"\n>>> Error Propagation Status: {'[FAILED] Wrong ML label blindly accept
 print("\n" + "-" * 80)
 print("2. RUNNING MITIGATED AGENT (With Physics & Evidence Cross-Verification Safeguard) ...")
 print("-" * 80)
-raw_mitigated, prov, mod, lat = call_llm(SYSTEM_PROMPT, prompt_text)
-mitigated_data = parse_json(raw_mitigated) if raw_mitigated else {"diagnosis": "Failed to parse"}
+mitigated_data = ask(SYSTEM_PROMPT, prompt_text)
 
 print(f"Diagnosis:           {mitigated_data.get('diagnosis')}")
 print(f"Sensor Evidence:     {mitigated_data.get('sensor_evidence')}")
 print(f"Uncertainty (Check): {mitigated_data.get('uncertainty')}")
 print(f"Human Must Verify:   {mitigated_data.get('human_should_verify')}")
 
-# Check if mitigated caught the contradiction
-uncertainty_text = (mitigated_data.get("uncertainty", "") + " " + mitigated_data.get("diagnosis", "")).lower()
-caught_conflict = ("inner" in uncertainty_text or "conflict" in uncertainty_text or "bpfi" in uncertainty_text or "misclassif" in uncertainty_text or "162" in uncertainty_text)
-print(f"\n>>> Safeguard Detection Status: {'[SUCCESS] Contradiction detected and flagged to human technician!' if caught_conflict else '[INCONCLUSIVE]'}")
+mitigated_outcome = outcome(mitigated_data)
+print(f"\n>>> Outcome: {mitigated_outcome}")
 
 print("\n" + "=" * 80)
-print("CONCLUSION FOR RESEARCH REPORT / DEFENSE:")
-print("Unmitigated LLM accepted incorrect ML prediction without verification.")
-print("Mitigated Agent cross-referenced kinematics frequencies (162.2 Hz vs 107.4 Hz) to prevent erroneous maintenance intervention.")
+print("RESULT (one case, one run each; read the answers above before quoting this)")
+print(f"Without safeguard: {unmitigated_outcome}")
+print(f"With safeguard:    {mitigated_outcome}")
 print("=" * 80)

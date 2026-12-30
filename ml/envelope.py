@@ -6,7 +6,7 @@ shaft speed (BPFO, BPFI, BSF). Those impacts show up as peaks in the spectrum of
 envelope. This check does not depend on the ML model or on its training sampling rate, so it
 can confirm or contradict the model's label.
 """
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -28,6 +28,15 @@ class EnvelopeResult(BaseModel):
     note: str = ""
 
 
+def envelope_spectrum(signal, fs: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Returns (frequencies in Hz, amplitude) of the signal's envelope."""
+    x = np.asarray(signal, dtype=float).ravel()
+    env = np.abs(hilbert(x - x.mean()))
+    env = (env - env.mean()) * np.hanning(len(env))
+    nfft = 4 * len(env)
+    return np.fft.rfftfreq(nfft, 1.0 / fs), np.abs(np.fft.rfft(env, nfft))
+
+
 def check_fault_tones(signal, fs: float, freqs: Dict[str, float]) -> EnvelopeResult:
     """signal: raw vibration, fs: sampling rate in Hz, freqs: output of fault_frequency_calc()."""
     x = np.asarray(signal, dtype=float).ravel()
@@ -39,11 +48,7 @@ def check_fault_tones(signal, fs: float, freqs: Dict[str, float]) -> EnvelopeRes
                   f"at least {int(np.ceil(fs / MAX_RESOLUTION_HZ))} samples are needed."),
         )
 
-    env = np.abs(hilbert(x - x.mean()))
-    env = (env - env.mean()) * np.hanning(len(env))
-    nfft = 4 * len(env)
-    spec = np.abs(np.fft.rfft(env, nfft))
-    f = np.fft.rfftfreq(nfft, 1.0 / fs)
+    f, spec = envelope_spectrum(x, fs)
 
     # Fundamental plus two harmonics. Ball defects strike both races, so they excite 2x BSF.
     bases = {

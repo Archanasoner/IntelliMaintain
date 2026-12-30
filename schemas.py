@@ -44,6 +44,7 @@ class AgentTrace(BaseModel):
     llm_model: str
     llm_latency_ms: float = 0.0
     warnings_or_conflicts: List[str] = Field(default_factory=list)
+    fault_class: Optional[str] = None          # agent's final conclusion; None if the config cannot name one
 
 
 class AgentResult(BaseModel):
