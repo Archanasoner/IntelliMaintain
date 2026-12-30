@@ -1,30 +1,50 @@
 """
 Hypothesis H2: does hybrid retrieval beat dense retrieval?
 
-44 plain-language queries (two per corpus page), written before any scores were looked at.
-Run from the repository root:  python -m eval.run_retrieval
+    python -m eval.run_retrieval                      # the published manuals in data/manuals
+    python -m eval.run_retrieval --corpus synthetic   # the old synthetic demo texts
+
+The queries were written, and their correct pages labelled, before any scores were looked at.
+For the manuals, unlabelled pages found by any method were then reviewed without showing which
+method found them, and added where they answer the question. A query can have several correct
+pages. Index pages that only point to another page do not count.
 """
+import argparse
 import json
 from pathlib import Path
 
 import numpy as np
 
-from rag.retriever import get_retriever
+from rag.retriever import MaintenanceRetriever
 
 HERE = Path(__file__).resolve().parent
 K = 3
 
 
+def load_queries(corpus):
+    if corpus == "manuals":
+        items = json.loads((HERE / "retrieval_queries_manuals.json").read_text(encoding="utf-8"))
+        return [(q["query"], {(f, p) for f, pages in q["relevant"].items() for p in pages}) for q in items]
+    items = json.loads((HERE / "retrieval_queries.json").read_text(encoding="utf-8"))
+    return [(q["query"], {(q["target_source"], q["target_page"])}) for q in items]
+
+
 def main():
-    queries = json.loads((HERE / "retrieval_queries.json").read_text(encoding="utf-8"))
-    retriever = get_retriever()
-    results, rr = {"n_queries": len(queries), "k": K}, {}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--corpus", choices=["manuals", "synthetic"], default="manuals")
+    corpus = ap.parse_args().corpus
+    queries = load_queries(corpus)
+    retriever = MaintenanceRetriever(corpus=corpus)
+    sources = sorted({c["source"] for c in retriever.chunks})
+    missing = {f for _, relevant in queries for f, _ in relevant} - set(sources)
+    if missing:
+        raise SystemExit(f"These labelled documents are not loaded: {sorted(missing)}. Run: python -m rag.download_manuals")
+    results, rr = {"corpus": corpus, "documents": sources, "n_queries": len(queries), "k": K}, {}
     for mode in ("dense", "bm25", "hybrid"):
         ranks = []
-        for q in queries:
-            pages = [(e.source, e.page) for e in retriever.retrieve(q["query"], k=K, mode=mode)]
-            target = (q["target_source"], q["target_page"])
-            ranks.append(pages.index(target) + 1 if target in pages else 0)
+        for query, relevant in queries:
+            pages = [(e.source, e.page) for e in retriever.retrieve(query, k=K, mode=mode)]
+            ranks.append(next((n for n, page in enumerate(pages, 1) if page in relevant), 0))
         ranks = np.array(ranks)
         rr[mode] = np.array([1.0 / r if r else 0.0 for r in ranks])
         results[mode] = {"hit@1": round(float((ranks == 1).mean()), 3),
@@ -41,7 +61,7 @@ def main():
         results[f"hybrid_minus_{base}_mrr_95ci"] = [low, high]
         print(f"hybrid - {base}: MRR difference {diff.mean():+.3f}, 95% CI [{low}, {high}]")
 
-    out = HERE / "results" / "retrieval.json"
+    out = HERE / "results" / f"retrieval_{corpus}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(f"Saved {out}")

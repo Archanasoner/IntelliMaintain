@@ -1,12 +1,13 @@
 """
 Person 2 Deliverable: RAG Hybrid Retrieval Pipeline
 ----------------------------------------------------
-Ingests domain maintenance manuals (ISO 15243, SKF, NSK, ISO 10816, Incident Logs),
-indexes section chunks with page-level metadata, and provides:
+Reads the real manuals in data/manuals/ (see rag/download_manuals.py). If there are none it uses
+the synthetic demo texts in rag/corpus/, whose sources are all named SYNTHETIC_*. Provides:
 - Dense Vector Retrieval (Cosine Semantic Space)
 - Sparse Keyword Retrieval (BM25Okapi)
 - Hybrid Reciprocal Rank Fusion (RRF) + Re-ranking
 """
+import json
 import os
 import re
 from pathlib import Path
@@ -19,13 +20,75 @@ from rank_bm25 import BM25Okapi
 from schemas import EvidenceChunk
 
 CORPUS_DIR = Path(__file__).resolve().parent / "corpus"
+MANUALS_DIR = Path(__file__).resolve().parent.parent / "data" / "manuals"
+CHUNK_WORDS = 220
+MIN_SECTION_WORDS = 60
+MIN_CHUNK_WORDS = 40
+CACHE_VERSION = 3
+
+
+def split_page(text: str) -> List[str]:
+    """Splits one PDF page into passages, dropping contents lists and near-empty pages."""
+    # Rejoin words split across lines; \u00ad is an invisible hyphen
+    text = re.sub("\u00ad\\s*", "", text)
+    text = re.sub(r"(\w)-\n([a-z])", r"\1\2", text)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    # Some PDFs put a space before punctuation
+    lines = [re.sub(r" ([.,;:])(?=\s|$|\w\s?\.)", r"\1", l) for l in lines]
+    # Contents entries look like "Lubrication . . . . 12"
+    lines = [l for l in lines if l and not re.search(r"(?:\.\s*){4,}", l)]
+    passages, current, count = [], [], 0
+    for line in lines:
+        # Keep each numbered entry ("38 Rolling surfaces are spalled ...") in one passage
+        if count >= MIN_SECTION_WORDS and re.match(r"\d+(\.\d+)* [A-Z][a-z]+ \w+", line):
+            passages.append("\n".join(current))
+            current, count = [], 0
+        current.append(line)
+        count += len(line.split())
+        if count >= CHUNK_WORDS:
+            passages.append("\n".join(current))
+            current, count = [], 0
+    if current:
+        if passages and count < MIN_CHUNK_WORDS:
+            passages[-1] += "\n" + "\n".join(current)
+        else:
+            passages.append("\n".join(current))
+    return [p for p in passages if sum(w.isalpha() for w in p.split()) >= MIN_CHUNK_WORDS // 2]
+
+
+def load_manual(path: Path) -> List[Dict[str, Any]]:
+    """Returns the passages of one PDF. Pages are PDF page numbers, not the printed ones."""
+    stat = path.stat()
+    key = [CACHE_VERSION, stat.st_size, int(stat.st_mtime)]
+    cache = path.parent / ".cache" / f"{path.stem}.json"
+    if cache.exists():
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if saved["key"] == key:
+            return saved["passages"]
+    import logging
+    from pypdf import PdfReader
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    passages = [{"page": n, "text": t}
+                for n, page in enumerate(PdfReader(path).pages, 1)
+                for t in split_page(page.extract_text() or "")]
+    cache.parent.mkdir(exist_ok=True)
+    cache.write_text(json.dumps({"key": key, "passages": passages}), encoding="utf-8")
+    return passages
 
 
 class MaintenanceRetriever:
-    def __init__(self, corpus_dir: Path = CORPUS_DIR):
+    def __init__(self, corpus: Optional[str] = None, corpus_dir: Path = CORPUS_DIR, manuals_dir: Path = MANUALS_DIR):
+        """corpus: "manuals", "synthetic", or None to use the manuals when there are any."""
+        corpus = corpus or os.getenv("IM_CORPUS")
         self.corpus_dir = corpus_dir
         self.chunks: List[Dict[str, Any]] = []
-        self._load_and_chunk_corpus()
+        if corpus != "synthetic":
+            self._load_manuals(manuals_dir)
+        self.corpus = "manuals" if self.chunks else "synthetic"
+        if not self.chunks:
+            if corpus == "manuals":
+                raise FileNotFoundError(f"No readable PDFs in {manuals_dir}. Run: python -m rag.download_manuals")
+            self._load_and_chunk_corpus()
 
         # Build Sparse BM25 Index
         tokenized_corpus = [self._tokenize(c["text"] + " " + c["section"]) for c in self.chunks]
@@ -43,6 +106,23 @@ class MaintenanceRetriever:
 
     def _tokenize(self, text: str) -> List[str]:
         return re.findall(r"\b\w+\b", text.lower())
+
+    def _load_manuals(self, manuals_dir: Path):
+        for path in sorted(manuals_dir.glob("*.pdf")):
+            try:
+                passages = load_manual(path)
+            except Exception as e:
+                print(f"[RAG Warning] Could not read {path.name}: {e}")
+                continue
+            if not passages:
+                print(f"[RAG Warning] {path.name} has no readable text (scanned images?), so it is not searchable.")
+            for p in passages:
+                self.chunks.append({"id": len(self.chunks), "source": path.name, "page": p["page"],
+                                    "section": "", "text": p["text"]})
+
+    @staticmethod
+    def _display(c: Dict[str, Any]) -> str:
+        return f"[{c['section']}] {c['text']}" if c["section"] else c["text"]
 
     def _load_and_chunk_corpus(self):
         """Parses structured text files into discrete cited chunks."""
@@ -106,7 +186,7 @@ class MaintenanceRetriever:
             for idx in top_indices:
                 c = self.chunks[idx]
                 results.append(EvidenceChunk(
-                    text=f"[{c['section']}] {c['text']}",
+                    text=self._display(c),
                     source=c["source"],
                     page=c["page"],
                     score=round(float(dense_norm[idx]), 3)
@@ -119,7 +199,7 @@ class MaintenanceRetriever:
             for idx in top_indices:
                 c = self.chunks[idx]
                 results.append(EvidenceChunk(
-                    text=f"[{c['section']}] {c['text']}",
+                    text=self._display(c),
                     source=c["source"],
                     page=c["page"],
                     score=round(float(bm25_norm[idx]), 3)
@@ -153,7 +233,7 @@ class MaintenanceRetriever:
         for idx in final_ranked:
             c = self.chunks[idx]
             results.append(EvidenceChunk(
-                text=f"[{c['section']}] {c['text']}",
+                text=self._display(c),
                 source=c["source"],
                 page=c["page"],
                 score=round(float(hybrid_scores[idx]), 3)

@@ -1,0 +1,33 @@
+{
+  "corpus": "manuals",
+  "documents": [
+    "NASA_TM_108491_Bearing_Defect_Signatures.pdf",
+    "NSK_New_Bearing_Doctor.pdf",
+    "SKF_Bearing_Damage_and_Failure_Analysis.pdf"
+  ],
+  "n_queries": 42,
+  "k": 3,
+  "dense": {
+    "hit@1": 0.643,
+    "hit@3": 0.905,
+    "mrr@3": 0.766
+  },
+  "bm25": {
+    "hit@1": 0.643,
+    "hit@3": 0.857,
+    "mrr@3": 0.738
+  },
+  "hybrid": {
+    "hit@1": 0.714,
+    "hit@3": 0.881,
+    "mrr@3": 0.786
+  },
+  "hybrid_minus_dense_mrr_95ci": [
+    -0.024,
+    0.071
+  ],
+  "hybrid_minus_bm25_mrr_95ci": [
+    -0.02,
+    0.119
+  ]
+}

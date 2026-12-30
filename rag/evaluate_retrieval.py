@@ -8,65 +8,65 @@ Metrics computed:
 - MRR (Mean Reciprocal Rank)
 """
 import numpy as np
-from rag.retriever import get_retriever
+from rag.retriever import MaintenanceRetriever
 
 # Labeled query-relevance test benchmark (Ground truth target source & page)
 BENCHMARK_QUERIES = [
     {
         "query": "outer race spalling BPFO inspection and lubrication check",
-        "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+        "target_source": "SYNTHETIC_damage_modes",
         "target_page": 45
     },
     {
         "query": "outer race defect characteristic frequency 9 balls 1797 RPM",
-        "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+        "target_source": "SYNTHETIC_fault_analysis_guide",
         "target_page": 8
     },
     {
         "query": "inner race defect BPFI 1X shaft sidebands load zone modulation",
-        "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+        "target_source": "SYNTHETIC_fault_analysis_guide",
         "target_page": 18
     },
     {
         "query": "inner ring damage disassembly shaft journal m5 tolerance",
-        "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+        "target_source": "SYNTHETIC_damage_modes",
         "target_page": 46
     },
     {
         "query": "ball element defect BSF spin frequency cage breakdown seizure",
-        "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+        "target_source": "SYNTHETIC_fault_analysis_guide",
         "target_page": 24
     },
     {
         "query": "ISO 10816 vibration velocity zones zone C warning zone D shutdown",
-        "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+        "target_source": "SYNTHETIC_vibration_severity",
         "target_page": 4
     },
     {
         "query": "VFD electrical fluting washboard ridges shaft grounding",
-        "target_source": "NSK_bearing_maintenance_handbook.pdf",
+        "target_source": "SYNTHETIC_maintenance_handbook",
         "target_page": 36
     },
     {
         "query": "motor M-04 incident outer race spall silica grease contamination",
-        "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+        "target_source": "SYNTHETIC_incident_logs",
         "target_page": 3
     },
     {
         "query": "normal healthy bearing baseline purring acoustic monitoring",
-        "target_source": "NSK_bearing_maintenance_handbook.pdf",
+        "target_source": "SYNTHETIC_maintenance_handbook",
         "target_page": 15
     },
     {
         "query": "proper bearing installation induction heating 110 degrees C",
-        "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+        "target_source": "SYNTHETIC_fault_analysis_guide",
         "target_page": 38
     }
 ]
 
 
 def evaluate_retrieval(mode: str = "hybrid", k: int = 3):
-    retriever = get_retriever()
+    retriever = MaintenanceRetriever(corpus="synthetic")  # the queries are labelled with its pages
     hit_1 = 0
     hit_k = 0
     rr_scores = []

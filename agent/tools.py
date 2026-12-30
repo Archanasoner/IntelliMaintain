@@ -97,15 +97,7 @@ def retrieve_evidence(query: str, k: int = 3, mode: str = "hybrid") -> List[Evid
     if real_retrieve_evidence is not None:
         return real_retrieve_evidence(query=query, k=k, mode=mode)
 
-    # Fallback if corpus not found
-    return [
-        EvidenceChunk(
-            text="Outer race defects generate repetitive impacts at BPFO; elevated kurtosis is an early indicator.",
-            source="SKF_bearing_fault_analysis_guide.pdf",
-            page=12,
-            score=0.85
-        )
-    ]
+    return []
 
 
 # ---------------------------------------------------------------- Tool 3: Fault Frequency Calculator

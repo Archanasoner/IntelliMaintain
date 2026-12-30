@@ -1,7 +1,7 @@
 --- DOCUMENT METADATA ---
-SOURCE: NSK_bearing_maintenance_handbook.pdf
-TITLE: NSK Rolling Bearing Handling, Maintenance, and Troubleshooting Handbook
-AUTHOR: NSK Motion & Control Technical Center
+SOURCE: SYNTHETIC_maintenance_handbook
+TITLE: (Synthetic) NSK Rolling Bearing Handling, Maintenance, and Troubleshooting Handbook
+AUTHOR: Written for this project. Not a publication of any manufacturer or standards body.
 PAGES: 1 to 48
 
 [PAGE 6]

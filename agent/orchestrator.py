@@ -29,6 +29,7 @@ from agent.prompts import (
 from agent.llm import call_llm, parse_json
 
 MAX_STEPS = 5
+TOPIC_WORDS = ("fluting", "vfd", "electrical", "lubricat", "grease", "relubrication")
 
 ACTION_VERBS = {
     'check', 'inspect', 'verify', 'replace', 'schedule', 'mount', 'lubricat',
@@ -37,12 +38,77 @@ ACTION_VERBS = {
     'conduct', 'monitor', 'upgrade', 'purge'
 }
 
+IMPERATIVES = {
+    'check', 'inspect', 'verify', 'replace', 'lubricate', 'relubricate', 'clean', 'flush', 'align', 'install',
+    'mount', 'avoid', 'confirm', 'monitor', 'use', 'select', 'improve', 'review', 'ensure', 'measure', 'reduce',
+    'correct', 'prevent', 'never', 'always', 'do'
+}
+
+# How each fault is described in manuals
+FAULT_QUERY = {
+    'outer_race': 'flaking or spalling of the outer ring raceway: rolling surfaces spalled due to fatigue, actions and measures',
+    'inner_race': 'flaking or spalling of the inner ring raceway: rolling surfaces spalled due to fatigue, actions and measures',
+    'ball': 'flaking or spalling of balls and rolling elements: rolling surfaces spalled due to fatigue, actions and measures',
+    'normal': 'monitoring a running machine: noise, vibration, temperature and lubricant condition',
+}
+
+
+def manual_instructions(text: str) -> List[str]:
+    """
+    Advice given in one passage of a published manual: the bullets under a heading such as
+    "Actions" or "Measures" or, if there are none, sentences that tell the reader to do something.
+    """
+    bullets: List[str] = []
+    in_advice = in_bullet = False
+    for line in text.split("\n"):
+        line = line.strip()
+        bullet = re.match(r"[•▪■●]\s*(.+)", line)
+        if bullet:
+            in_bullet = in_advice
+            if in_advice:
+                bullets.append(bullet.group(1))
+        elif in_bullet and re.match(r"[a-z(]", line) and not bullets[-1].endswith("."):
+            bullets[-1] += " " + line
+        else:
+            in_bullet = False
+            if re.search(r"\b(actions?|measures|countermeasures?)\s*:?$", line, re.I):
+                in_advice = True
+            elif line.endswith(":") or re.match(r"\d+(\.\d+)* [A-Z]", line):
+                in_advice = False
+    found = [b for b in bullets if len(b.split()) >= 3 and not b.lower().startswith("solution code")]
+    if found:
+        return found
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text)):
+        words = sentence.split()
+        if not (5 <= len(words) <= 35) or not sentence.endswith(".") or re.search(r"[•▪■●]", sentence):
+            continue
+        advice = re.search(r"\b(should|must|shall) (not )?(be|always|never)\b", sentence) and any(
+            v in sentence.lower() for v in ACTION_VERBS)
+        if words[0].lower().strip(",") in IMPERATIVES or (advice and words[0].lower() != "not"):
+            found.append(sentence)
+    return found
+
+
+def retrieve_for_advice(query: str, mode: str, k: int = 3, prefer_advice: bool = True) -> List[EvidenceChunk]:
+    """Top k passages; with published manuals, passages that contain advice go first."""
+    found = retrieve_evidence(query=query, k=4 * k, mode=mode)
+    if not found or not prefer_advice or found[0].source.startswith("SYNTHETIC_"):
+        return found[:k]
+    # sorted() is stable, so the search order is kept within each group
+    return sorted(found, key=lambda e: not manual_instructions(e.text))[:k]
+
+
+def healthy_advice(evidence: List[EvidenceChunk]) -> str:
+    return ("No repair is indicated. Keep monitoring noise, vibration, temperature and lubricant condition; "
+            f"background reading: [{evidence[0].source}, p.{evidence[0].page}]")
+
+
+def retrieval_query(fault: str) -> str:
+    return FAULT_QUERY.get(fault, fault)
+
 
 def extract_grounded_actions(
     evidence: List[EvidenceChunk],
-    fault: str,
-    freqs: Optional[Dict[str, float]] = None,
-    allow_fallback: bool = True,
 ) -> List[str]:
     """
     Dynamically extracts concrete, actionable maintenance protocols and literature
@@ -52,6 +118,8 @@ def extract_grounded_actions(
     seen = set()
 
     for chunk in evidence:
+        if not chunk.source.startswith("SYNTHETIC_"):
+            continue  # published manuals have no fixed layout; handled below
         cite = f"[{chunk.source}, p.{chunk.page}]"
         lines = [l.strip() for l in chunk.text.split("\n") if l.strip()]
         in_action_section = False
@@ -105,40 +173,16 @@ def extract_grounded_actions(
                             seen.add(norm_cand)
                             actions.append(f"{candidate} {cite}")
 
-    # Fallback to high-precision domain standards ONLY when retrieval is enabled
-    if allow_fallback and len(actions) < 3:
-        if fault == "outer_race":
-            fallback_actions = [
-                f"Check lubrication replenishment interval: ensure lithium-complex grease NLGI 2 with EP additives is utilized [SKF_bearing_fault_analysis_guide.pdf, p.12].",
-                f"Confirm coupling radial alignment within 0.05 mm (0.002 in) using laser dial indicators [ISO_15243_rolling_bearings_damage.pdf, p.45].",
-                f"Schedule bearing replacement during next planned maintenance outage (within 7 to 14 operational days) [ISO_15243_rolling_bearings_damage.pdf, p.45].",
-            ]
-        elif fault == "inner_race":
-            fallback_actions = [
-                f"Verify that shaft interference fit tolerance matches ISO tolerance class k5 or m5 [SKF_bearing_fault_analysis_guide.pdf, p.18].",
-                f"Inspect shaft journal seat diameter for fretting corrosion or undersized fit before mounting [ISO_15243_rolling_bearings_damage.pdf, p.46].",
-                f"Mount replacement bearing strictly using induction heating to 110°C; avoid direct hammer blows [ISO_15243_rolling_bearings_damage.pdf, p.46].",
-            ]
-        elif fault == "ball":
-            bsf = freqs.get("BSF_hz", 70.6) if freqs else 70.6
-            fallback_actions = [
-                f"Immediate shutdown inspection: Ball defects can cause catastrophic cage seizure [SKF_bearing_fault_analysis_guide.pdf, p.24].",
-                f"Perform daily high-frequency vibration trending: monitor 2x BSF ({bsf*2:.1f} Hz) and cage FTF harmonics [SKF_bearing_fault_analysis_guide.pdf, p.24].",
-                f"Inspect bearing cavity for brass/cage shavings and grease dry-out before re-commissioning [NSK_bearing_maintenance_handbook.pdf, p.28].",
-            ]
-        else:
-            fallback_actions = [
-                f"Maintain continuous automated RMS velocity tracking at 24-hour baseline [General_Condition_Monitoring_Std_ISO10816.pdf, p.18].",
-                f"Verify grease replenishment schedule (3000 to 4000 operational hours) as per manufacturer specifications [NSK_bearing_maintenance_handbook.pdf, p.6].",
-                f"Log baseline vibration amplitude in plant predictive maintenance system [Historical_Plant_Maintenance_Logs.pdf, p.24].",
-            ]
-        for fa in fallback_actions:
-            if fa.lower()[:50] not in seen:
-                actions.append(fa)
-                seen.add(fa.lower()[:50])
-                if len(actions) >= 3:
-                    break
+    actions = actions[:3]
+    for chunk in evidence:
+        if chunk.source.startswith("SYNTHETIC_"):
+            continue
+        for item in manual_instructions(chunk.text):
+            if len(actions) < 3 and not any(item.lower()[:50] in a.lower() for a in actions):
+                actions.append(f"{item} [{chunk.source}, p.{chunk.page}]")
 
+    if not actions:
+        return ["No specific maintenance action was found in the retrieved pages. Ask a qualified engineer before acting."]
     return actions[:3]
 
 
@@ -193,7 +237,7 @@ def _synthesize_expert_advisory(
 
     # --- C1 / C2: Retrieval Only (No Classifier)
     if config in ("C1", "C2") and classify is None:
-        action_items = extract_grounded_actions(evidence, "normal" if kurt < 4.0 else "outer_race", freqs, allow_fallback=True)
+        action_items = extract_grounded_actions(evidence)
         actions = "\n".join(f"{idx + 1}. {act}" for idx, act in enumerate(action_items))
         top_src = f"[{evidence[0].source}, p.{evidence[0].page}]" if evidence else "Retrieved Manual"
         mode_name = "Basic Dense RAG (C1)" if config == "C1" else "Hybrid BM25+Dense RAG (C2)"
@@ -240,11 +284,6 @@ def _synthesize_expert_advisory(
     conf = classify.confidence if classify else 0.80
     anomaly = classify.anomaly_score if classify else 0.50
 
-    # Check if retrieved evidence specifically targets VFD Electrical Fluting or Lubrication Degradation
-    top_chunk_text = evidence[0].text.lower() if evidence else ""
-    is_fluting_query = config in ("C4", "C5") and ("fluting" in q_lower or "vfd" in q_lower or "electrical" in q_lower) and ("fluting" in top_chunk_text or "vfd" in top_chunk_text)
-    is_lubrication_query = config in ("C4", "C5") and ("lubricat" in q_lower or "grease" in q_lower or "relubrication" in q_lower) and ("lubrication" in top_chunk_text or "grease" in top_chunk_text)
-
     if config == "C3":
         # Classifier only — strictly NO RAG citations
         if fault == "outer_race":
@@ -272,28 +311,13 @@ def _synthesize_expert_advisory(
             )
     else:
         # C4 / C5: Dynamically extract action items directly from retrieved literature chunks
-        action_items = extract_grounded_actions(evidence, fault, freqs, allow_fallback=True)
+        if fault == "normal" and evidence and not any(k in q_lower for k in TOPIC_WORDS):
+            action_items = [healthy_advice(evidence)]
+        else:
+            action_items = extract_grounded_actions(evidence)
         actions = "\n".join(f"{idx + 1}. {act}" for idx, act in enumerate(action_items))
 
-    if is_fluting_query:
-        diagnosis = "Detected VFD-Induced Electrical Current Bearing Damage (Raceway Fluting Risk). Severity: High (Progressive Thermal/Grease Degradation)."
-        sensor_evidence = (
-            f"Telemetry shows Kurtosis {kurt:.2f}, RMS {rms:.3f}g alongside VFD parasitic shaft voltage symptoms (high-frequency whistling / grease blackening). "
-            f"Grounded directly in NSK Bearing Maintenance Handbook (Section 4.1, p.36)."
-        )
-        uncertainty = f"High diagnostic alignment between VFD symptom signature and NSK Section 4.1 evidence. ML Baseline Class: {ml_label} ({conf*100:.0f}%)."
-        verify = "Inspect shaft grounding brush contact and inspect disassembled raceways under magnification for washboard fluting ridges."
-
-    elif is_lubrication_query:
-        diagnosis = "Detected Lubrication Starvation / Grease Thermal Degradation Risk. Severity: Moderate (Early Asperity Contact)."
-        sensor_evidence = (
-            f"Elevated housing temperature and acoustic friction signature with RMS {rms:.3f}g and Kurtosis {kurt:.2f}. "
-            f"Correlated with NSK Lubrication Management Guidelines (Section 1.3, p.6) & Acoustic Inspection (p.15)."
-        )
-        uncertainty = f"Moderate-to-high confidence in boundary lubrication onset before macro-spalling. ML Baseline Class: {ml_label} ({conf*100:.0f}%)."
-        verify = "Inspect grease sample for blackening or base-oil separation, and verify housing fill is 1/3 to 1/2 free space."
-
-    elif fault == "outer_race":
+    if fault == "outer_race":
         bpfo = freqs.get("BPFO_hz", 107.4) if freqs else 107.4
         diagnosis = f"Detected localized outer raceway spalling (BPFO defect) on the drive-end bearing. Severity: Moderate (Impact stage)."
         sensor_evidence = (
@@ -332,6 +356,10 @@ def _synthesize_expert_advisory(
         )
         uncertainty = f"Warnings: {warn_text}"
         verify = "Perform routine visual check of motor foundation bolts and grease seal integrity."
+
+    if config in ("C4", "C5") and any(k in q_lower for k in TOPIC_WORDS):
+        uncertainty += (" The question mentions a lubrication or electrical cause: the cited pages cover it, "
+                        "but the vibration signal alone does not confirm it.")
 
     return {
         "diagnosis": diagnosis,
@@ -453,16 +481,16 @@ def run_agent(
         rag_mode = "dense" if config in ("C1", "C4") else "hybrid"
         q_lower = question.lower()
 
-        if any(k in q_lower for k in ("fluting", "vfd", "electrical", "lubricat", "grease", "relubrication")):
+        if any(k in q_lower for k in TOPIC_WORDS):
             query = question
         elif classify_res:
-            query = f"{fault} bearing defect maintenance corrective actions"
+            query = retrieval_query(fault)
         else:
             feat_keys = [k for k in features.keys() if features[k] > 3.0 or k in ("rms", "kurtosis")]
             query = f"{question} bearing vibration {' '.join(feat_keys)} inspection guidelines".strip()
 
         t0 = time.perf_counter()
-        evidence = retrieve_evidence(query=query, k=3, mode=rag_mode)
+        evidence = retrieve_for_advice(query, rag_mode, prefer_advice=fault != "normal")
         t_dur = (time.perf_counter() - t0) * 1000.0
 
         tool_records.append(

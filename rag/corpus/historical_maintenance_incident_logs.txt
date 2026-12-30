@@ -1,7 +1,7 @@
 --- DOCUMENT METADATA ---
-SOURCE: Historical_Plant_Maintenance_Logs.pdf
-TITLE: Internal Industrial Maintenance Incident Records and Root Cause Analysis Logs
-AUTHOR: Plant Reliability Engineering Department
+SOURCE: SYNTHETIC_incident_logs
+TITLE: (Synthetic) Internal Industrial Maintenance Incident Records and Root Cause Analysis Logs
+AUTHOR: Written for this project. Not a publication of any manufacturer or standards body.
 PAGES: 1 to 32
 
 [PAGE 3]

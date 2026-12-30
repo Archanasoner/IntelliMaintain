@@ -7,6 +7,9 @@ xgboost
 sentence-transformers
 faiss-cpu
 rank-bm25
+pypdf
+certifi
+cryptography  # the NSK manual is an encrypted PDF
 pydantic
 streamlit
 matplotlib
