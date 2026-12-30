@@ -1,21 +1,35 @@
 {
-  "random_split": {
-    "train_size": 6229,
-    "test_size": 2670,
-    "accuracy": 0.9734,
-    "macro_f1": 0.9782
+  "data": "CWRU Bearing Data Center, 48 kHz drive end, 40 recordings, windows of 2048 samples",
+  "random_split_LEAKS": {
+    "train_size": 11424,
+    "test_size": 4896,
+    "accuracy": 0.9716,
+    "macro_f1": 0.9765
   },
   "cross_load": {
-    "train_size": 4630,
-    "test_size": 4269,
-    "accuracy": 0.866,
-    "macro_f1": 0.8906
+    "train_size": 11575,
+    "test_size": 4745,
+    "accuracy": 0.875,
+    "macro_f1": 0.8962,
+    "split": "train on 0-2 HP, test on 3 HP",
+    "accuracy_by_recording": {
+      "100.mat normal 0.000 in": 1.0,
+      "112.mat inner_race 0.007 in": 1.0,
+      "125.mat ball 0.007 in": 0.945,
+      "138.mat outer_race 0.007 in": 1.0,
+      "177.mat inner_race 0.014 in": 0.801,
+      "192.mat ball 0.014 in": 0.956,
+      "204.mat outer_race 0.014 in": 0.721,
+      "217.mat inner_race 0.021 in": 0.38,
+      "229.mat ball 0.021 in": 0.954,
+      "241.mat outer_race 0.021 in": 0.996
+    }
   },
   "top_features": {
-    "rms": 0.2259,
-    "fft_band_3": 0.1596,
-    "fft_band_7": 0.1134,
-    "fft_band_2": 0.1014,
-    "fft_band_1": 0.0958
+    "rms": 0.2321,
+    "fft_band_3": 0.1526,
+    "fft_band_7": 0.115,
+    "fft_band_1": 0.1003,
+    "fft_band_2": 0.0936
   }
 }

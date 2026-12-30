@@ -1,89 +1,86 @@
+"""
+Trains and evaluates the Random Forest on the original CWRU recordings in data/raw.
+
+Run from the repository root:  python -m ml.train
+
+The saved model is trained on motor loads 0-2 HP only. Load 3 HP is never used for training, so
+the evaluation and the demo signals (both from load 3) are unseen data.
+"""
 import json
 from pathlib import Path
+
 import joblib
-import numpy as np
-import pandas as pd
 import matplotlib
-matplotlib.use("Agg")                      # save plots, don't open windows
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import seaborn as sns
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import train_test_split
 
-from features import FEATURE_NAMES
+from ml.features import FEATURE_NAMES, extract_features
+from ml.load_data import FILE_INFO, build_windows
 
-RESULTS = Path("ml/results")
-MODELS = Path("ml/models")
-RESULTS.mkdir(parents=True, exist_ok=True)
-MODELS.mkdir(parents=True, exist_ok=True)
+HERE = Path(__file__).resolve().parent
+RESULTS = HERE / "results"
+MODEL_PATH = HERE / "models" / "rf_final.joblib"
 CLASSES = ["normal", "inner_race", "outer_race", "ball"]
 
 
 def make_model():
-    return RandomForestClassifier(
-        n_estimators=200, class_weight="balanced", random_state=42, n_jobs=-1
-    )
+    return RandomForestClassifier(n_estimators=200, class_weight="balanced", random_state=42, n_jobs=-1)
 
 
-def evaluate(name, train_df, test_df):
-    model = make_model()
-    model.fit(train_df[FEATURE_NAMES], train_df["label"])
-    pred = model.predict(test_df[FEATURE_NAMES])
-    acc = accuracy_score(test_df["label"], pred)
-    f1 = f1_score(test_df["label"], pred, average="macro")
-    cm = confusion_matrix(test_df["label"], pred, labels=CLASSES)
-
+def evaluate(name, X, y, train, test):
+    model = make_model().fit(X[train], y[train])
+    pred = model.predict(X[test])
+    cm = confusion_matrix(y[test], pred, labels=CLASSES)
     plt.figure(figsize=(5.5, 4.5))
-    sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
-                xticklabels=CLASSES, yticklabels=CLASSES)
+    sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", xticklabels=CLASSES, yticklabels=CLASSES)
     plt.xlabel("Predicted")
     plt.ylabel("True")
     plt.title(name)
     plt.tight_layout()
     plt.savefig(RESULTS / f"confusion_{name}.png", dpi=150)
     plt.close()
+    scores = {"train_size": int(train.sum()), "test_size": int(test.sum()),
+              "accuracy": round(accuracy_score(y[test], pred), 4),
+              "macro_f1": round(f1_score(y[test], pred, average="macro"), 4)}
+    print(name, scores)
+    return model, pred, scores
 
-    print(f"\n[{name}] train={len(train_df)} test={len(test_df)}")
-    print(f"  accuracy = {acc:.4f}   macro-F1 = {f1:.4f}")
-    return {"train_size": len(train_df), "test_size": len(test_df),
-            "accuracy": round(acc, 4), "macro_f1": round(f1, 4)}
+
+def main():
+    windows, y, loads, _, files = build_windows()
+    missing = sorted(set(FILE_INFO) - set(files.tolist()))
+    if missing:
+        raise SystemExit(f"Missing CWRU recordings {missing}. Run: python -m ml.download_cwru")
+    X = extract_features(windows)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    metrics = {"data": "CWRU Bearing Data Center, 48 kHz drive end, 40 recordings, windows of 2048 samples"}
+
+    # Neighbouring windows overlap, so a random split leaks. Kept only to show the size of the effect.
+    idx_train, _ = train_test_split(np.arange(len(y)), test_size=0.3, stratify=y, random_state=42)
+    train = np.zeros(len(y), dtype=bool)
+    train[idx_train] = True
+    metrics["random_split_LEAKS"] = evaluate("random_split", X, y, train, ~train)[2]
+
+    model, pred, scores = evaluate("cross_load", X, y, loads < 3, loads == 3)
+    held_out = files[loads == 3]
+    correct = pred == y[loads == 3]
+    scores["split"] = "train on 0-2 HP, test on 3 HP"
+    scores["accuracy_by_recording"] = {
+        f"{n}.mat {FILE_INFO[n][0]} 0.{FILE_INFO[n][1]:03d} in": round(float(correct[held_out == n].mean()), 3)
+        for n in sorted(set(held_out.tolist()))}
+    metrics["cross_load"] = scores
+
+    order = np.argsort(model.feature_importances_)[::-1][:5]
+    metrics["top_features"] = {FEATURE_NAMES[i]: round(float(model.feature_importances_[i]), 4) for i in order}
+    joblib.dump({"model": model, "feature_names": FEATURE_NAMES}, MODEL_PATH, compress=3)
+    (RESULTS / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    print(f"Saved {MODEL_PATH.name} (trained on 0-2 HP) and metrics.json")
 
 
-df = pd.read_csv(RESULTS / "features.csv")
-print("Loads present:", sorted(df["load"].unique().tolist()))
-metrics = {}
-
-# 1) Random split (note: overlapping windows leak, so expect very high scores)
-train_df, test_df = train_test_split(
-    df, test_size=0.3, stratify=df["label"], random_state=42)
-metrics["random_split"] = evaluate("random_split", train_df, test_df)
-
-# 2) Cross-load split if possible, otherwise cross-fault-size fallback
-loads = set(df["load"].unique())
-if 3 in loads and loads & {0, 1, 2}:
-    train_df = df[df["load"].isin([0, 1, 2])]
-    test_df = df[df["load"] == 3]
-    metrics["cross_load"] = evaluate("cross_load", train_df, test_df)
-else:
-    print("\nNOTE: no load 3 data found -> cross-load split NOT possible.")
-    print("Using cross-fault-size fallback (train 0.007/0.014, test 0.021).")
-    normal = df[df["label"] == "normal"]
-    cut = int(len(normal) * 0.7)             # normal split in time order
-    train_df = pd.concat([df[df["fault_size"].isin([7, 14])], normal.iloc[:cut]])
-    test_df = pd.concat([df[df["fault_size"] == 21], normal.iloc[cut:]])
-    metrics["cross_fault_size_FALLBACK"] = evaluate(
-        "cross_fault_size_FALLBACK", train_df, test_df)
-
-# 3) Final model on all data, saved for classify_signal()
-final = make_model()
-final.fit(df[FEATURE_NAMES], df["label"])
-joblib.dump({"model": final, "feature_names": FEATURE_NAMES},
-            MODELS / "rf_final.joblib")
-imp = pd.Series(final.feature_importances_, index=FEATURE_NAMES)
-print("\nTop features:\n", imp.sort_values(ascending=False).head(5).round(3))
-metrics["top_features"] = imp.sort_values(ascending=False).head(5).round(4).to_dict()
-
-with open(RESULTS / "metrics.json", "w") as f:
-    json.dump(metrics, f, indent=2)
-print("\nSaved: ml/results/metrics.json, confusion matrices, ml/models/rf_final.joblib")
+if __name__ == "__main__":
+    main()

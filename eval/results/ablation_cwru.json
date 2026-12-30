@@ -1,74 +1,77 @@
 {
-  "data": "SIMULATED demo signals, 3 files. Checks that the pipeline works; not a real-world accuracy figure.",
+  "data": "Original CWRU 48 kHz drive-end recordings. Trained on loads 0-2 HP, tested on load 3 HP.",
   "engine": "local rule-based engine, no LLM",
   "ablation": {
     "C0": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 0.0,
       "accuracy": 0.0,
       "accuracy_per_recording": 0.0,
       "actions_citing_retrieved_page": 0.0
     },
     "C1": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 0.0,
       "accuracy": 0.0,
       "accuracy_per_recording": 0.0,
       "actions_citing_retrieved_page": 1.0
     },
     "C2": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 0.0,
       "accuracy": 0.0,
       "accuracy_per_recording": 0.0,
       "actions_citing_retrieved_page": 1.0
     },
     "C3": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 1.0,
-      "accuracy": 0.667,
-      "accuracy_per_recording": 0.667,
+      "accuracy": 0.912,
+      "accuracy_per_recording": 0.912,
       "actions_citing_retrieved_page": 0.0
     },
     "C4": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 1.0,
-      "accuracy": 0.667,
-      "accuracy_per_recording": 0.667,
+      "accuracy": 0.912,
+      "accuracy_per_recording": 0.912,
       "actions_citing_retrieved_page": 1.0
     },
     "C5": {
-      "segments": 15,
-      "recordings": 3,
+      "segments": 500,
+      "recordings": 10,
       "named_a_condition": 1.0,
-      "accuracy": 1.0,
-      "accuracy_per_recording": 1.0,
+      "accuracy": 0.912,
+      "accuracy_per_recording": 0.912,
       "actions_citing_retrieved_page": 1.0
     }
   },
   "h4_error_propagation": {
     "C3": {
-      "wrong_labels_injected": 45,
+      "wrong_labels_injected": 1500,
       "propagated": 1.0,
       "corrected": 0.0,
-      "flagged": 0.0
+      "conflict_raised": 0.0,
+      "false_conflicts_on_correct_labels": 0.0
     },
     "C4": {
-      "wrong_labels_injected": 45,
+      "wrong_labels_injected": 1500,
       "propagated": 1.0,
       "corrected": 0.0,
-      "flagged": 0.0
+      "conflict_raised": 0.0,
+      "false_conflicts_on_correct_labels": 0.0
     },
     "C5": {
-      "wrong_labels_injected": 45,
-      "propagated": 0.333,
-      "corrected": 0.667,
-      "flagged": 1.0
+      "wrong_labels_injected": 1500,
+      "propagated": 0.734,
+      "corrected": 0.266,
+      "conflict_raised": 0.266,
+      "false_conflicts_on_correct_labels": 0.0
     }
   }
 }

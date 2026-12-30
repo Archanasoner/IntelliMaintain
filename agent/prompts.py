@@ -91,7 +91,7 @@ OPERATING CONDITIONS:
 
 ML CLASSIFIER OUTPUT:
 - Predicted Condition: {classify.fault_class}
-- Calibrated Confidence: {classify.confidence:.2f}
+- Confidence (Random Forest vote share, not calibrated): {classify.confidence:.2f}
 - Anomaly Score: {classify.anomaly_score:.2f}
 - Top Contributing Features: {", ".join(classify.top_features)}
 
@@ -132,7 +132,7 @@ OPERATING CONDITIONS:
 
 ML SENSOR CLASSIFIER OUTPUT:
 - Predicted Condition: {classify.fault_class}
-- Calibrated Confidence: {classify.confidence:.2f}
+- Confidence (Random Forest vote share, not calibrated): {classify.confidence:.2f}
 - Anomaly Score: {classify.anomaly_score:.2f}
 - Top Contributing Features: {", ".join(classify.top_features)}
 

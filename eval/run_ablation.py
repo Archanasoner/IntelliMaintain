@@ -3,11 +3,10 @@ C0-C5 ablation: which fault does each configuration name, and what happens when 
 classifier is wrong (hypothesis H4)?
 
 Run from the repository root:
-    python -m eval.run_ablation --data samples   # demo CSVs in data/samples (simulated signals)
-    python -m eval.run_ablation --data cwru      # real CWRU .mat files in data/raw
+    python -m eval.run_ablation                    # original CWRU recordings in data/raw
+    python -m eval.run_ablation --data simulated   # quick pipeline check, not a result
 
-In cwru mode the Random Forest is retrained on loads 0-2 HP and tested on load 3 HP only. The
-shipped rf_final.joblib was trained on every load, so testing it on CWRU would leak.
+The Random Forest is trained on loads 0-2 HP here and tested on load 3 HP only.
 
 This measures the local rule-based engine (fast_mode). It says nothing about LLM answer
 quality. C0-C2 have no classifier, so they can never name a fault.
@@ -24,13 +23,14 @@ import agent.tools as tools
 from agent.orchestrator import run_agent
 from ml.edge_detector import process_edge_window
 from ml.load_data import RAW_DIR, TRAIN_FS_HZ, load_signal, parse_name, window_signal
-from ml.stream_feeder import DEFAULT_SAMPLES_DIR, load_vibration_series
+from ml.stream_feeder import load_vibration_series
 from schemas import ClassifyResult
 
 CONFIGS = ["C0", "C1", "C2", "C3", "C4", "C5"]
 CLASSES = ["normal", "inner_race", "outer_race", "ball"]
 LOAD_RPM = {0: 1797.0, 1: 1772.0, 2: 1750.0, 3: 1730.0}
 SEGMENT_SEC = 0.2
+FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 QUESTION = "Diagnose the bearing condition and recommend maintenance."
 
 
@@ -41,9 +41,9 @@ def segments(x, fs):
 
 def sample_cases():
     cases = []
-    for label, name in [("outer_race", "outer_race_fault.csv"), ("inner_race", "inner_race_fault.csv"),
-                        ("normal", "normal_baseline.csv")]:
-        x, fs = load_vibration_series(DEFAULT_SAMPLES_DIR / name)
+    for label, name in [("outer_race", "simulated_outer_race.csv"), ("inner_race", "simulated_inner_race.csv"),
+                        ("normal", "simulated_normal.csv")]:
+        x, fs = load_vibration_series(FIXTURES / name)
         cases += [(label, name, s, fs, 1797.0) for s in segments(x, fs)]
     return cases
 
@@ -68,7 +68,7 @@ def cwru_cases(raw_dir, max_segments):
             labels += [label] * len(f)
     if not cases or not frames:
         raise SystemExit(f"Need CWRU 48 kHz .mat files for loads 0-2 and load 3 in {raw_dir}; "
-                         f"found loads {sorted(seen_loads)}.")
+                         f"found loads {sorted(seen_loads)}. Run: python -m ml.download_cwru")
     model = RandomForestClassifier(n_estimators=200, class_weight="balanced", random_state=42, n_jobs=-1)
     model.fit(pd.concat(frames)[FEATURE_NAMES], labels)
     model.n_jobs = 1  # faster for one small segment at a time
@@ -105,49 +105,61 @@ def evaluate(cases):
     return results
 
 
+def run_forced(label, feats, x, fs, rpm, cfg):
+    """Runs the agent with the classifier forced to say `label`. Returns (final fault, was a conflict raised)."""
+    forced = ClassifyResult(fault_class=label, confidence=0.89, anomaly_score=0.6, top_features=["kurtosis"])
+    with mock.patch.object(orchestrator, "classify_signal", lambda *_a, **_k: forced):
+        trace = run_agent(QUESTION, feats, rpm=rpm, config=cfg, signal=x, fs=fs).trace
+    flag = any(w.startswith("CONFLICT") for w in trace.warnings_or_conflicts)
+    return trace.fault_class, flag
+
+
 def error_propagation(cases):
     """H4: force every possible wrong label and count how often it reaches the final answer."""
     results = {}
     for cfg in ("C3", "C4", "C5"):
-        total = propagated = corrected = flagged = 0
+        total = propagated = corrected = flagged = false_flags = 0
         for label, _, x, fs, rpm in cases:
             feats = process_edge_window(x, fs=fs).features
+            # The same check with the correct label: any conflict here is a false alarm
+            false_flags += run_forced(label, feats, x, fs, rpm, cfg)[1]
             for wrong in [c for c in CLASSES if c != label]:
-                forced = ClassifyResult(fault_class=wrong, confidence=0.89, anomaly_score=0.6, top_features=["kurtosis"])
-                with mock.patch.object(orchestrator, "classify_signal", lambda *_a, **_k: forced):
-                    trace = run_agent(QUESTION, feats, rpm=rpm, config=cfg, signal=x, fs=fs).trace
+                final, flag = run_forced(wrong, feats, x, fs, rpm, cfg)
                 total += 1
-                propagated += trace.fault_class == wrong
-                corrected += trace.fault_class == label
-                flagged += any(w.startswith("CONFLICT") or "no matching fault tone" in w
-                               for w in trace.warnings_or_conflicts)
+                propagated += final == wrong
+                corrected += final == label
+                flagged += flag
         results[cfg] = {"wrong_labels_injected": total, "propagated": round(propagated / total, 3),
-                        "corrected": round(corrected / total, 3), "flagged": round(flagged / total, 3)}
+                        "corrected": round(corrected / total, 3), "conflict_raised": round(flagged / total, 3),
+                        "false_conflicts_on_correct_labels": round(false_flags / len(cases), 3)}
         print("H4", cfg, results[cfg])
     return results
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", choices=["samples", "cwru"], default="samples")
+    ap.add_argument("--data", choices=["cwru", "simulated"], default="cwru")
     ap.add_argument("--raw-dir", default=str(RAW_DIR))
-    ap.add_argument("--max-segments", type=int, default=20, help="per CWRU recording")
+    ap.add_argument("--max-segments", type=int, default=50, help="per CWRU recording")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "results"))
     args = ap.parse_args()
 
     if tools.ML_LOAD_ERROR:
         raise SystemExit(f"Random Forest not available: {tools.ML_LOAD_ERROR}. Run: pip install -r requirements.txt")
-    if args.data == "samples":
+    if args.data == "simulated":
         cases = sample_cases()
-        note = "SIMULATED demo signals, 3 files. Checks that the pipeline works; not a real-world accuracy figure."
+        note = "SIMULATED signals. Checks that the pipeline works; not a result."
         ablation, h4 = evaluate(cases), error_propagation(cases)
     else:
         import ml.classify
         cases, model = cwru_cases(args.raw_dir, args.max_segments)
-        note = "CWRU 48 kHz drive-end data. Trained on loads 0-2 HP, tested on load 3 HP."
+        note = "Original CWRU 48 kHz drive-end recordings. Trained on loads 0-2 HP, tested on load 3 HP."
         with mock.patch.object(ml.classify, "_model", model):
             ablation, h4 = evaluate(cases), error_propagation(cases)
 
+    if args.data == "simulated":
+        print(note)
+        return
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"ablation_{args.data}.json"

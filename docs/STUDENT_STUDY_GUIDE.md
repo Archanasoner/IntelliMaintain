@@ -20,12 +20,12 @@ A factory technician reading this still has no idea:
 * *Why is it failing?*
 * *What specific tools, lubrication, or disassembly steps should be taken according to safety manuals?*
 
-On the other hand, feeding sensor data directly to a plain Large Language Model (LLM like ChatGPT) is dangerous: LLMs tend to **hallucinate** procedures or make up specifications that could cause industrial accidents.
+On the other hand, feeding sensor data directly to a plain Large Language Model (LLM like ChatGPT) is dangerous: LLMs can **hallucinate** procedures or make up specifications.
 
 ### 1.3 The IntelliMaintain Solution
 IntelliMaintain is an **evidence-grounded AI copilot** that combines three complementary technologies:
 1. **Machine Learning Layer:** Analyzes vibration waveforms to detect and classify physical defects with statistical confidence.
-2. **Retrieval-Augmented Generation (RAG) Layer:** Pulls exact, verified troubleshooting protocols from manufacturer manuals (SKF, NSK) and engineering standards (ISO 15243).
+2. **Retrieval-Augmented Generation (RAG) Layer:** Finds passages in published bearing manuals (SKF, NSK) and a NASA report, and cites the PDF page.
 3. **Bounded Agentic Orchestrator (Person 3 - Your Core Work):** Dynamically calls diagnostic tools, verifies physical kinematics against ML predictions, and synthesizes a structured, human-in-the-loop explanation with **mandatory page-level citations**.
 
 ---
@@ -130,8 +130,8 @@ A single continuous vibration recording of 10 seconds contains $120,000$ data po
 #### Our Project's Academic Defense (Cross-Condition Evaluation):
 Instead of random splitting, our team uses **Cross-Condition Validation**:
 * Train on Motor Loads 0, 1, and 2 HP $\rightarrow$ Test on held-out **Load 3 HP**.
-* Or hold out an entire fault diameter (train on 0.007" and 0.014", test on 0.021").
-* When you report this in your thesis, professors will respect it because it reflects how a model actually operates when deployed in a real factory!
+* Result: **87.5%** of windows correct on 3 HP, against 97.2% with the leaky random split. Report the 87.5%.
+* Limit: CWRU uses the same bearings at every load, so even this split is easier than a new machine.
 
 ---
 
@@ -145,7 +145,7 @@ To feed this into machine learning models, Person 1 extracts statistical feature
 2. **Kurtosis:** Measures the "peakedness" or spikiness of the signal distribution:
    * A healthy, normal bearing produces Gaussian noise, which has a Kurtosis of $\approx \mathbf{3.0}$.
    * When a spall exists, rolling balls generate sharp, impulsive shock spikes that shoot Kurtosis up to **5.0, 8.0, or even 15.0+**!
-   * Kurtosis is the single best early warning indicator of raceway spalling.
+   * Kurtosis can miss faults: the CWRU 0.007" ball fault has a kurtosis of about 3.0, like a healthy bearing.
 3. **Crest Factor:** Peak amplitude divided by RMS ($\text{Peak} / \text{RMS}$). High crest factors indicate isolated, sharp impact shocks rather than continuous hum.
 4. **Skewness:** Measures the asymmetry of the vibration distribution around the mean.
 5. **Peak-to-Peak:** The absolute distance between the highest positive peak and lowest negative valley.
@@ -153,8 +153,8 @@ To feed this into machine learning models, Person 1 extracts statistical feature
 ### 4.2 Frequency-Domain Features (FFT)
 While time-domain features tell you *that* something is spiky, they don't always tell you *which* component is damaged.
 * **Fast Fourier Transform (FFT):** Converts the time-domain signal into a frequency spectrum ($X$-axis = Frequency in Hz, $Y$-axis = Amplitude).
-* If the FFT shows a distinct spike at **107.4 Hz**, physics tells us it is an **Outer Race Fault**.
-* If the FFT shows a distinct spike at **162.2 Hz**, physics tells us it is an **Inner Race Fault**.
+* Bearing fault frequencies are usually hard to see in the plain FFT. We use the **envelope spectrum** (`ml/envelope.py`), which shows how often impacts repeat.
+* At 1797 RPM, a peak at **107.4 Hz** in the envelope spectrum points to an **outer race fault**, and a peak at **162.2 Hz** to an **inner race fault**.
 
 ---
 
@@ -170,7 +170,7 @@ While time-domain features tell you *that* something is spiky, they don't always
              ┌─────────────────────┐               ┌─────────────────────┐
              │   PERSON 1: ML      │               │   PERSON 2: RAG     │
              │ Preprocessing       │               │ Knowledge Base      │
-             │ Time/Freq Features  │               │ ISO 15243 / SKF     │
+             │ Time/Freq Features  │               │ SKF / NSK / NASA    │
              │ Class + Confidence  │               │ Hybrid Retrieve     │
              └──────────┬──────────┘               └──────────┬──────────┘
                         │                                     │
@@ -181,7 +181,7 @@ While time-domain features tell you *that* something is spiky, they don't always
                         │   PERSON 3: AGENT & LLM (YOU!)      │
                         │ Bounded Tool Execution (<= 5 steps) │
                         │ Bearing Kinematics Calculator       │
-                        │ Gemini 3.1 Flash LLM (temp=0.0)     │
+                        │ Local rules, or Gemini (optional)   │
                         │ H4 Physics Cross-Check Safeguard    │
                         │ Execution Tracing (AgentTrace)      │
                         └──────────────────┬──────────────────┘
@@ -192,16 +192,16 @@ While time-domain features tell you *that* something is spiky, they don't always
                         │   PERSON 4: FRONTEND & EVALUATION   │
                         │ Streamlit Interactive Dashboard     │
                         │ Factorial Ablation (C0 - C5)        │
-                        │ RAGAS Grounding & Faithfulness      │
+                        │ Retrieval and H4 tests on real data │
                         │ Human Review / Approval Workflows   │
                         └─────────────────────────────────────┘
 ```
 
 ### Team Division Breakdown:
-* **Person 1 (ML / Signal Processing):** Prepares data pipelines, extracts features, trains models (Random Forest, XGBoost, 1D-CNN), and outputs `ClassifyResult` (`fault_class`, `confidence`, `anomaly_score`, `top_features`).
-* **Person 2 (RAG Pipeline):** Ingests manufacturer handbooks (SKF, NSK) and failure standards (ISO 15243), chunks text with section metadata, builds hybrid retrieval (BM25 keyword search + dense vector embeddings), and returns `EvidenceChunk` with citations.
+* **Person 1 (ML / Signal Processing):** Prepares data pipelines, extracts features, trains a Random Forest, and outputs `ClassifyResult` (`fault_class`, `confidence`, `anomaly_score`, `top_features`).
+* **Person 2 (RAG Pipeline):** Reads published manuals (SKF, NSK) and a NASA report, splits them into passages with page numbers, builds hybrid retrieval (BM25 + TF-IDF; BGE embeddings were tested and did not help), and returns `EvidenceChunk` with citations.
 * **Person 3 (YOU - Agent & LLM):** Designs the agent loop, defines the contracts, integrates the Gemini LLM, implements execution tracing, builds the factorial ablation switcher (C0–C5), and establishes the H4 stress-test cross-verification safeguard.
-* **Person 4 (Dashboard & Evaluation):** Builds the Streamlit web dashboard for factory engineers, executes the factorial benchmark runs across the test cases, and calculates RAGAS faithfulness and context precision metrics.
+* **Person 4 (Dashboard & Evaluation):** Builds the Streamlit web dashboard for factory engineers, and runs the C0-C5, retrieval and error-propagation tests on real CWRU data (`eval/`).
 
 ---
 
@@ -223,16 +223,14 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
 3. `fault_frequency_calc(rpm, ...)`: An analytical physics calculator that computes theoretical BPFO, BPFI, BSF, and FTF in Hertz based on bearing geometry.
 
 ### 6.3 Multi-Provider LLM Wrapper (`agent/llm.py`)
-* Connects to **Google Gemini API** (`gemini-3.1-flash-lite` or `gemini-3.8-flash`) via the official `google-genai` SDK using a free API key from Google AI Studio.
+* Connects to **Google Gemini API** (`gemini-3.5-flash-lite` by default) via the official `google-genai` SDK using a free API key from Google AI Studio.
 * Configured strictly with `temperature=0.0` for deterministic, scientifically reproducible academic outputs.
 * Contains a Windows-specific IPv4 networking patch that prevents the system from hanging on unrouted IPv6 DNS lookups.
 * Includes an automated **Mock Mode** fallback so the system can run offline during testing.
 
 ### 6.4 The Bounded Orchestrator (`agent/orchestrator.py`)
 * Guarantees bounded autonomy with a hard limit of `MAX_STEPS = 5` to prevent infinite tool loops.
-* Implements dynamic conditional routing:
-  * If classifier confidence is high, executes targeted retrieval.
-  * If confidence is borderline or anomaly is elevated, calculates physical frequencies and triggers secondary broadened retrieval.
+* In C5 it always runs the same four steps: classify, calculate fault frequencies, check the signal for those frequencies, retrieve manual pages. The signal check can override the classifier.
 * Supports all **6 Factorial Ablation Configurations**:
   * `C0`: LLM-only baseline (raw sensor features summary only).
   * `C1`: Basic Dense RAG (no ML class).
@@ -245,8 +243,9 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
 * **Grounded-or-Silent:** If documents lack proof, the LLM must state "insufficient documentation" rather than inventing maintenance protocols.
 * **Mandatory Citations:** Every claim must reference `[source, p.page]`.
 * **Hypothesis H4 Safeguard:**
-  * When tested with an intentional ML misclassification (ML said *outer race*, but FFT peaks aligned with *inner race* at 162.2 Hz), the unmitigated LLM blindly agreed with the wrong ML label.
-  * Your mitigated agent caught the error, cross-verified the frequencies against physical kinematics, and explicitly alerted the engineer of a potential classifier misclassification under `uncertainty`!
+  * We forced 1,500 wrong labels on real CWRU signals. Without the signal check (C3, C4) all of them reached the final answer. With it (C5), 26.6% were corrected, and it never raised a false conflict on a correct label.
+  * It only works when the fault frequency is visible in the signal, which was true for 3 of the 9 faulty 3 HP recordings.
+  * The LLM version of this test (`agent/test_stress_h4.py`) has not been run with a live model yet, so do not claim a result for it.
 
 ---
 
@@ -255,24 +254,21 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
 ### Q1: "Why did you build an Agent instead of just a standard RAG pipeline?"
 **Your Answer:**
 > *"A standard RAG pipeline is purely sequential: Question -> Retrieve -> Generate. In predictive maintenance, this is rigid. 
-> Our agent uses bounded conditional logic: it inspects the ML classifier's confidence score first. If confidence is high, it retrieves specific spalling procedures. If confidence is low or anomaly is high, it autonomously invokes our bearing kinematics calculator (`fault_frequency_calc`), cross-checks the expected frequencies against the vibration spectrum, and performs follow-up retrieval if initial evidence is sparse—all while remaining safely bounded within a maximum of 5 steps with full execution tracing."*
+> Our agent uses bounded conditional logic: it runs the ML classifier first. It then calculates the bearing fault frequencies, looks for them in the vibration signal, and overrides the classifier if the signal clearly shows a different fault. Every step is recorded, with a limit of 5 steps. The order of steps is fixed; the agent does not plan them itself."*
 
 ### Q2: "How do you guarantee the LLM won't hallucinate dangerous advice?"
 **Your Answer:**
-> *"We implement a 4-tier guardrail system:
+> *"We cannot guarantee it, but we reduce the risk in four ways:
 > 1. Prompt Constraints: 'Grounded or Silent' rule with temperature 0.0.
-> 2. Mandatory Citations: Every single maintenance action must be cited with document name and page number `[source, p.page]`.
+> 2. Citations: the local engine copies its actions from retrieved manual pages and cites the PDF page. LLM citations are requested but not checked automatically yet.
 > 3. Physics Cross-Verification (H4): The agent cross-checks ML predictions against calculated kinematics frequencies to detect contradictions.
 > 4. Human-in-the-Loop: The output is strictly advisory—an engineer on the Streamlit dashboard must review and approve the recommended actions before any work order is created."*
 
 ### Q3: "What is your team's core academic research contribution?"
 **Your Answer:**
-> *"Rather than just building a demo, our core research contribution is a **controlled 2x3 factorial ablation study** (C0 through C5). We isolate and quantify exactly how much explanation quality is improved by:
-> (a) document retrieval alone,
-> (b) improved hybrid retrieval with reranking, and
-> (c) injecting ML classifier predictions.
-> Furthermore, under **Hypothesis H4**, we formally measured the error-propagation rate when the ML classifier makes an error, and demonstrated a prompt-level physics safeguard that detects and alerts on classifier misclassifications."*
+> *"Rather than just building a demo, our core research contribution is a **controlled 2x3 factorial ablation study** (C0 through C5). On unseen 3 HP recordings, the classifier configurations (C3 to C5) named the right condition for 91% of 0.2-second segments. Retrieval adds cited actions but does not change that accuracy.
+> For **Hypothesis H4**, we forced wrong classifier labels: the signal check corrected 26.6% of them with no false conflicts. We have not yet measured the quality of LLM explanations."*
 
 ### Q4: "Why did you choose the CWRU dataset?"
 **Your Answer:**
-> *"CWRU is the benchmark standard for rotating machinery because it provides real physical vibration signals with documented mechanical kinematics (SKF 6205 bearing), allowing us to connect real signals to engineering handbooks like ISO 15243 and SKF guides. To avoid the common pitfall of data leakage from random window splitting, we evaluate our models using cross-condition splits across held-out motor loads."*
+> *"CWRU is the benchmark standard for rotating machinery because it provides real physical vibration signals with documented mechanical kinematics (SKF 6205 bearing), allowing us to connect real signals to published SKF and NSK manuals. To avoid the common pitfall of data leakage from random window splitting, we evaluate our models using cross-condition splits across held-out motor loads."*

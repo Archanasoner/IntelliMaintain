@@ -18,15 +18,16 @@ import agent.tools as tools
 from agent.orchestrator import extract_grounded_actions, run_agent
 from ml.edge_detector import process_edge_window
 from ml.envelope import check_fault_tones
-from ml.stream_feeder import DEFAULT_SAMPLES_DIR, load_vibration_series
+from ml.stream_feeder import CWRU_SAMPLES, DEFAULT_SAMPLES_DIR, load_vibration_series
 from rag.retriever import MaintenanceRetriever
 from schemas import EvidenceChunk
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FREQS = tools.fault_frequency_calc(1797)
 
 
 def windows(name):
-    x, fs = load_vibration_series(DEFAULT_SAMPLES_DIR / name)
+    x, fs = load_vibration_series(FIXTURES / name)
     return [x[i:i + 2048] for i in range(0, len(x) - 2047, 512)], fs
 
 
@@ -40,9 +41,9 @@ class DiagnosisTests(unittest.TestCase):
         self.assertIsNone(tools.ML_LOAD_ERROR)
 
     def test_fault_tone_check_on_every_sample_window(self):
-        for name, expected in [("outer_race_fault.csv", "outer_race"),
-                               ("inner_race_fault.csv", "inner_race"),
-                               ("normal_baseline.csv", None)]:
+        for name, expected in [("simulated_outer_race.csv", "outer_race"),
+                               ("simulated_inner_race.csv", "inner_race"),
+                               ("simulated_normal.csv", None)]:
             ws, fs = windows(name)
             for w in ws:
                 self.assertEqual(check_fault_tones(w, fs, FREQS).fault_class, expected, name)
@@ -57,24 +58,24 @@ class DiagnosisTests(unittest.TestCase):
         self.assertEqual(r.status, "inconclusive")
 
     def test_agent_corrects_wrong_label_and_reports_it(self):
-        ws, fs = windows("outer_race_fault.csv")
+        ws, fs = windows("simulated_outer_race.csv")
         res = diagnose(ws[0], fs)
         self.assertIn("outer raceway", res.diagnosis.diagnosis)
         self.assertTrue(any("CONFLICT" in w for w in res.trace.warnings_or_conflicts))
 
     def test_answer_ignores_words_in_the_question(self):
-        ws, fs = windows("inner_race_fault.csv")
+        ws, fs = windows("simulated_inner_race.csv")
         for q in ("Channel A-104 outer race BPFO", "VFD electrical fluting", "grease lubrication", "normal college feed", "ball cage"):
             self.assertIn("inner raceway", diagnose(ws[0], fs, q).diagnosis.diagnosis)
 
     def test_missing_model_is_reported(self):
-        ws, fs = windows("inner_race_fault.csv")
+        ws, fs = windows("simulated_inner_race.csv")
         with mock.patch.object(tools, "real_ml_classify", None):
             res = diagnose(ws[0], fs)
         self.assertTrue(any("Random Forest model not used" in w for w in res.trace.warnings_or_conflicts))
 
     def test_final_fault_is_recorded(self):
-        ws, fs = windows("outer_race_fault.csv")
+        ws, fs = windows("simulated_outer_race.csv")
         self.assertEqual(diagnose(ws[0], fs).trace.fault_class, "outer_race")
         self.assertIsNone(diagnose(ws[0], fs, config="C1").trace.fault_class)
 
@@ -85,7 +86,7 @@ class DiagnosisTests(unittest.TestCase):
         self.assertIn("NO RESULT", str(stop.exception))
 
     def test_every_citation_was_retrieved(self):
-        ws, fs = windows("outer_race_fault.csv")
+        ws, fs = windows("simulated_outer_race.csv")
         for q in ("Diagnose.", "VFD electrical fluting", "grease lubrication"):
             d = diagnose(ws[0], fs, q).diagnosis
             retrieved = {f"[{e.source}, p.{e.page}]" for e in d.document_evidence}
@@ -130,6 +131,19 @@ class DiagnosisTests(unittest.TestCase):
             self.assertEqual(r.retrieve("fluting", k=1, mode="embed")[0].page, 36)
             self.assertEqual(r.retrieve("electrical fluting", k=1, mode="hybrid_embed")[0].page, 36)
             self.assertEqual(len(list(Path(tmp).glob(".cache/bge_*.npy"))), 1)
+
+    def test_real_cwru_demo_signals(self):
+        for sample, expected in zip(CWRU_SAMPLES, ["outer_race", "inner_race", "ball", "normal"]):
+            x, fs = load_vibration_series(DEFAULT_SAMPLES_DIR / sample["csv"])
+            self.assertAlmostEqual(fs, 48000, delta=5)
+            edge = process_edge_window(x[:2048], fs=fs)
+            self.assertEqual(edge.is_anomaly, expected != "normal", sample["csv"])
+            res = run_agent("Diagnose.", edge.features, rpm=sample["rpm"], signal=x[:9600], fs=fs)
+            self.assertEqual(res.trace.fault_class, expected, sample["csv"])
+
+    def test_no_synthetic_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(FileNotFoundError):
+            MaintenanceRetriever(corpus="manuals", manuals_dir=Path(tmp))
 
     def test_reads_a_real_pdf(self):
         docs = Path(__file__).resolve().parent.parent / "docs"

@@ -1,8 +1,8 @@
 """
 Person 2 Deliverable: RAG Hybrid Retrieval Pipeline
 ----------------------------------------------------
-Reads the real manuals in data/manuals/ (see rag/download_manuals.py). If there are none it uses
-the synthetic demo texts in rag/corpus/, whose sources are all named SYNTHETIC_*. Provides:
+Reads the published manuals in data/manuals/ (see rag/download_manuals.py). The synthetic texts in
+tests/fixtures are used only by the tests and as a development set, never as a fallback. Provides:
 - dense:        TF-IDF word vectors, cosine similarity
 - bm25:         BM25 keyword scores
 - hybrid:       weighted sum of dense and bm25, plus small keyword boosts
@@ -24,7 +24,7 @@ from rank_bm25 import BM25Okapi
 
 from schemas import EvidenceChunk
 
-CORPUS_DIR = Path(__file__).resolve().parent / "corpus"
+CORPUS_DIR = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "synthetic_corpus"
 MANUALS_DIR = Path(__file__).resolve().parent.parent / "data" / "manuals"
 CHUNK_WORDS = 220
 MIN_SECTION_WORDS = 60
@@ -86,8 +86,8 @@ def load_manual(path: Path) -> List[Dict[str, Any]]:
 
 class MaintenanceRetriever:
     def __init__(self, corpus: Optional[str] = None, corpus_dir: Path = CORPUS_DIR, manuals_dir: Path = MANUALS_DIR):
-        """corpus: "manuals", "synthetic", or None to use the manuals when there are any."""
-        corpus = corpus or os.getenv("IM_CORPUS")
+        """corpus: "manuals" (default) or "synthetic" (tests only)."""
+        corpus = corpus or os.getenv("IM_CORPUS", "manuals")
         self.corpus_dir = corpus_dir
         self.chunks: List[Dict[str, Any]] = []
         self._vectors: Optional[np.ndarray] = None  # BGE vectors, computed on first use
@@ -95,7 +95,7 @@ class MaintenanceRetriever:
             self._load_manuals(manuals_dir)
         self.corpus = "manuals" if self.chunks else "synthetic"
         if not self.chunks:
-            if corpus == "manuals":
+            if corpus != "synthetic":
                 raise FileNotFoundError(f"No readable PDFs in {manuals_dir}. Run: python -m rag.download_manuals")
             self._load_and_chunk_corpus()
 

@@ -10,6 +10,14 @@ import pandas as pd
 
 DEFAULT_SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 
+# Demo signals cut from original CWRU recordings, see data/samples/SOURCE.md
+CWRU_SAMPLES = [
+    {"csv": "cwru_outer_race_3hp.csv", "file_no": 138, "rpm": 1730.0},
+    {"csv": "cwru_inner_race_3hp.csv", "file_no": 112, "rpm": 1730.0},
+    {"csv": "cwru_ball_3hp.csv", "file_no": 125, "rpm": 1730.0},
+    {"csv": "cwru_normal_3hp.csv", "file_no": 100, "rpm": 1730.0},
+]
+
 
 def load_vibration_series(source: Union[str, Path, pd.DataFrame]) -> Tuple[np.ndarray, float]:
     """
