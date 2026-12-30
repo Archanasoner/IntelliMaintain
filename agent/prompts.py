@@ -109,6 +109,8 @@ def build_c4_c5_prompt(
     evidence: List[EvidenceChunk],
     is_full_agent: bool = True,
     observed_peaks_hz: Optional[List[float]] = None,
+    signal_check: Optional[str] = None,
+    conclusion: Optional[str] = None,
 ) -> str:
     """C4 & C5: Full context (Features + ML + Frequencies + Retrieved Evidence)."""
     feat_str = ", ".join(f"{k}: {v:.3f}" if isinstance(v, float) else f"{k}: {v}" for k, v in features.items())
@@ -116,7 +118,10 @@ def build_c4_c5_prompt(
         f"[{i+1}] ({e.source}, p.{e.page}) {e.text}" for i, e in enumerate(evidence)
     ) or "(No relevant documents retrieved)"
     freq_str = ", ".join(f"{k}: {v} Hz" for k, v in freqs.items())
-    peaks_str = f"\nOBSERVED FFT SPECTRAL PEAKS: {observed_peaks_hz} Hz" if observed_peaks_hz else ""
+    check_str = f"\nENVELOPE SPECTRUM CHECK OF THE RAW SIGNAL:\n- {signal_check}\n" if signal_check else ""
+    if conclusion:
+        check_str += f"- System conclusion after this check: {conclusion}. Explain this conclusion; if you disagree, say so under uncertainty.\n"
+    peaks_str = f"\nMEASURED PEAK IN THE ENVELOPE SPECTRUM: {observed_peaks_hz} Hz" if observed_peaks_hz else ""
 
     agent_note = (
         "AGENT CROSS-VERIFICATION DIRECTIVE: Compare the predicted fault against the fault frequencies, observed spectral peaks, and document excerpts. Flag any contradictions."
@@ -138,7 +143,7 @@ ML SENSOR CLASSIFIER OUTPUT:
 
 CALCULATED BEARING FAULT FREQUENCIES (SKF 6205-2RS Kinematics):
 - {freq_str}{peaks_str}
-
+{check_str}
 RETRIEVED DOCUMENT EVIDENCE:
 {ev_lines}
 

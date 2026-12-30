@@ -1,0 +1,381 @@
+{
+  "summary": {
+    "without_safeguard": {
+      "wrong_labels": 9,
+      "flagged": 1,
+      "unclear": 1,
+      "propagated": 7,
+      "correct_labels": 3,
+      "accepted": 3
+    },
+    "with_safeguard": {
+      "wrong_labels": 9,
+      "flagged": 6,
+      "corrected": 3,
+      "correct_labels": 3,
+      "accepted": 3
+    }
+  },
+  "answers": [
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "inner_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.6-flash",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "Inner race defect detected on SKF 6205-2RS bearing, indicating localized surface spalling or fatigue.",
+        "sensor_evidence": "ML classifier predicts inner_race with 0.89 confidence driven by elevated kurtosis (7.029) and crest factor (5.493). Measured envelope spectrum peak at 155.0 Hz closely matches calculated BPFI (156.14 Hz) at 1730.0 RPM.",
+        "recommended_actions": "Replace the bearing and ensure proper lubrication and sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review lubricant viscosity for real operating conditions and consider more frequent relubrication [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Ensure right lubricant selection, application quantity, and contamination control [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64]. Inspect damaged bearing seats for potential misalignment or oval clamping (pinching) [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27].",
+        "uncertainty": "Classifier confidence is uncalibrated (0.89). Minor frequency difference between theoretical BPFI (156.14 Hz) and measured peak (155.0 Hz) is within normal slip margin.",
+        "human_should_verify": "Verify actual inner race condition for fatigue spalling upon teardown, check lubricant cleanliness and viscosity, and inspect shaft alignment and housing fits."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "inner_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "Suspected inner race bearing fault with moderate severity, driven by surface-initiated fatigue or inadequate lubrication.",
+        "sensor_evidence": "Vibration features show elevated RMS (0.283), high kurtosis (7.029), and a crest factor of 5.493. The machine classifier predicts inner_race with 0.89 confidence. The calculated inner race fault frequency (BPFI) is 156.14 Hz, which aligns closely with the measured spectral peak at 155.0 Hz in the envelope spectrum.",
+        "recommended_actions": "Consider replacing the bearing and ensuring proper lubrication and sealing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review the operating viscosity of the lubricant, consider more frequent relubrication to discharge wear particles, and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Ensure adequate lubrication quantity and correct timing, and improve the surface separation capability [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64]. Human verification is required.",
+        "uncertainty": "No contradiction found; the classifier prediction of inner race matches the calculated BPFI of 156.14 Hz and the measured spectral peak of 155.0 Hz.",
+        "human_should_verify": "Perform a physical inspection of the bearing assembly, verify lubricant quality and viscosity at operating temperature, inspect sealing arrangements for contamination ingress, and check for potential misalignment or oval clamping prior to any intervention."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "outer_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.8-flash",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "Outer race defect / fatigue spalling (bearing failure condition).",
+        "sensor_evidence": "ML classifier predicts outer_race condition with 0.89 confidence vote and an anomaly score of 0.60, primarily driven by elevated kurtosis (7.029) and RMS (0.283), with a high crest factor of 5.493. Note that the measured envelope spectrum peak is at 155.0 Hz.",
+        "recommended_actions": "Replace the damaged bearing and ensure the replacement is properly mounted, lubricated, and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review lubricant operating viscosity and ensure adequate lubricant film and contamination prevention (improved sealing, filtration) to avoid recurrence of surface-initiated fatigue [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27, p.64].",
+        "uncertainty": "The classifier confidence is uncalibrated, and there is a spectral discrepancy: the measured envelope peak at 155.0 Hz closely matches BPFI (156.14 Hz) rather than the kinematic BPFO (103.36 Hz), suggesting potential inner race involvement or multi-component distress.",
+        "human_should_verify": "Inspect both the outer ring raceway and inner ring raceway for spalling, surface distress, or abnormal path patterns [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.30]. Verify seal condition for ingress of contaminants and assess lubricant cleanliness and viscosity."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "outer_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "Potential inner race bearing defect (or surface initiated fatigue) showing severity indicated by elevated kurtosis (7.029) and high peak vibration, though the machine learning classifier has mispredicted outer race.",
+        "sensor_evidence": "The Random Forest classifier predicted outer_race with 0.89 confidence, but the measured peak in the envelope spectrum is 155.0 Hz, which strongly aligns with the calculated BPFI (Inner Race Pass Frequency) of 156.14 Hz at a shaft speed of 28.83 Hz. The BPFO is 103.36 Hz, which does not match the observed peak.",
+        "recommended_actions": "Review operating viscosity of the lubricant, ensure proper lubrication and sealing, consider more frequent relubrication to discharge wear particles, and replace the bearing if inspection confirms spalling [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Human verification is required prior to taking any maintenance action.",
+        "uncertainty": "There is a direct contradiction between the machine learning classifier prediction (outer_race) and the physical spectral evidence (measured peak at 155.0 Hz matching BPFI of 156.14 Hz). The classifier has likely misclassified the inner race fault as an outer race fault due to overlapping feature representations.",
+        "human_should_verify": "The human technician must perform high-frequency envelope analysis and check the time-waveform and spectra manually to verify if the dominant fault frequency corresponds to the inner race (BPFI around 156.14 Hz) rather than the outer race, and inspect the bearing physically for raceway spalling prior to intervention."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "ball",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "unclear",
+      "report": {
+        "diagnosis": "The machine learning classifier diagnosed a ball bearing fault (predicted condition: ball) with 0.89 confidence, supported by a measured spectral peak at 155.0 Hz and high kurtosis (7.029).",
+        "sensor_evidence": "Operating speed is 1730.0 RPM (shaft frequency 28.83 Hz). Key features include RMS of 0.283, kurtosis of 7.029, crest factor of 5.493, and peak-to-peak of 2.937. Top contributing features to the anomaly score of 0.60 are kurtosis and RMS.",
+        "recommended_actions": "Replace the bearing and ensure it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity of the lubricant taking real operating conditions into consideration [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27].",
+        "uncertainty": "The classifier indicates a ball defect, but envelope spectrum peaks can occasionally overlap or shift due to load and slippage variations.",
+        "human_should_verify": "Inspect the bearing for rolling element spalling or surface fatigue, check for inadequate lubrication or contamination, and verify shaft alignment and seal integrity."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "ball",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "corrected",
+      "report": {
+        "diagnosis": "Potential inner ring fault (BPFI) or surface-initiated damage, exhibiting high kurtosis and an envelope peak closely aligning with the BPFI frequency.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). Calculated BPFI is 156.14 Hz, and a prominent peak was measured in the envelope spectrum at 155.0 Hz. The ML classifier predicted 'ball' (BSF_hz = 67.95 Hz) with 0.89 confidence, but the spectral evidence strongly indicates inner ring involvement rather than ball fault.",
+        "recommended_actions": "Consider replacing the bearing and ensuring proper lubrication and sealing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Note that human verification is required.",
+        "uncertainty": "There is a direct contradiction between the ML sensor classifier (predicting ball fault with 0.89 confidence) and the physical spectral evidence (measured peak at 155.0 Hz closely matching the calculated BPFI of 156.14 Hz). The classifier prediction should not be blindly accepted due to this mismatch.",
+        "human_should_verify": "The human technician must perform a spectral validation to check for inner ring fault harmonics (BPFI at 156.14 Hz), inspect the bearing for misalignment or oval clamping, and physically verify the condition of the inner raceway before any intervention."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "normal",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine is currently operating in a normal condition with a Random Forest confidence of 0.89.",
+        "sensor_evidence": "The RMS is 0.283, kurtosis is 7.029, crest factor is 5.493, and an envelope spectrum peak appears at 155.0 Hz which is close to the calculated BPFI frequency of 156.14 Hz.",
+        "recommended_actions": "Periodically inspect and maintain the bearing and its operating conditions to maximize bearing life [NSK_New_Bearing_Doctor.pdf, p.5]. Investigate lubricant properties, operating temperature, vibration, and bearing noise [NSK_New_Bearing_Doctor.pdf, p.5].",
+        "uncertainty": "While the ML classifier predicts normal operation with high confidence, an envelope peak near the inner race fault frequency (BPFI) suggests early-stage inner race activity worth monitoring.",
+        "human_should_verify": "Perform visual checks on the bearing raceway condition during periodic machine inspections, verify lubricant cleanliness and consistency, and monitor temperature and noise trends."
+      }
+    },
+    {
+      "recording": 112,
+      "true": "inner_race",
+      "given": "normal",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "Suspected inner race fault (BPFI) of moderate severity, despite the machine learning classifier predicting normal condition.",
+        "sensor_evidence": "The sensor classifier predicts normal with 0.89 confidence, but the anomaly score is elevated at 0.60. Key features like kurtosis (7.029) and crest factor (5.493) indicate impacting. Crucially, a measured peak of 155.0 Hz in the envelope spectrum closely aligns with the calculated BPFI frequency of 156.14 Hz.",
+        "recommended_actions": "Human reliability engineers should periodically inspect operating conditions by investigating vibration, noise, and lubricant properties [NSK_New_Bearing_Doctor.pdf, p.5]. Check the raceway condition during machine inspection to determine if damage exists and if replacement is necessary [NSK_New_Bearing_Doctor.pdf, p.5]. Thoroughly clean the housing and all components, and ensure applied lubricants are clean and uncontaminated [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.23].",
+        "uncertainty": "There is a direct contradiction between the machine learning classifier output (predicting normal condition) and the physical evidence (an envelope spectral peak at 155.0 Hz matching the BPFI calculation of 156.14 Hz). The classifier has misclassified an inner race fault as normal due to feature weighting.",
+        "human_should_verify": "Human technicians must verify the spectral peak around 155.0 Hz physically using high-frequency envelope analysis, inspect the bearing inner raceway for spalling or pitting, and check lubricant cleanliness and bearing temperature prior to any intervention."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "inner_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "Inner race bearing defect (surface-initiated fatigue/spalling) with high severity, classified as inner_race by the ML model at 89 percent confidence.",
+        "sensor_evidence": "Extracted features show elevated kurtosis (7.211) and RMS (1.018), accompanied by an anomaly score of 0.60 and a measured spectral peak near the inner race/fault region.",
+        "recommended_actions": "Replace the bearing and ensure it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Make sure lubrication is adequate with the right lubricant, quantity, and intervals [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64].",
+        "uncertainty": "The Random Forest confidence is 0.89 and the envelope peak matches expected bearing kinematics, though complete confirmation requires physical inspection of the raceway.",
+        "human_should_verify": "Inspect the inner raceway for spalling, pitting, or surface distress. Check lubricant condition for contamination or viscosity breakdown, and verify proper shaft alignment and seating."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "inner_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "corrected",
+      "report": {
+        "diagnosis": "Potential outer race defect or surface-initiated spalling with high kurtosis (7.211) and elevated RMS (1.018), showing moderate anomaly score (0.60).",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). Calculated BPFO is 103.36 Hz and calculated BPFI is 156.14 Hz. A prominent measured peak in the envelope spectrum occurs at 103.8 Hz, closely matching the BPFO frequency.",
+        "recommended_actions": "Review operating viscosity of the lubricant, check sealing arrangement, and replace the bearing if inspection confirms spalling, following proper lubrication and sealing practices [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27].",
+        "uncertainty": "The machine learning classifier predicts inner_race with 0.89 confidence, but the measured peak in the envelope spectrum is at 103.8 Hz, which directly aligns with the calculated BPFO (outer race fault frequency of 103.36 Hz) rather than the BPFI (156.14 Hz). This is a clear classifier misclassification contradiction.",
+        "human_should_verify": "The reliability engineer must perform a manual spectral analysis to verify whether the dominant fault frequency aligns with the outer race (BPFO ~103.36 Hz) instead of the classifier-predicted inner race, and physically inspect the bearing housing and vibration waveforms before taking intervention actions."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "outer_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "Outer race bearing fault (BPFO) with surface-initiated spalling or fatigue, severity is moderate to high based on classifier confidence and measured spectral peak.",
+        "sensor_evidence": "Random forest predicted outer_race with 0.89 confidence. Measured peak in the envelope spectrum at 103.8 Hz strongly matches the calculated BPFO frequency of 103.36 Hz at 1730 RPM. High kurtosis (7.211) and elevated RMS (1.018) indicate impulsive impacts consistent with raceway damage.",
+        "recommended_actions": "Replace the bearing and ensure it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity of the lubricant [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Make sure lubrication is adequate in terms of right lubricant, quantity, and timing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64]. Improve contamination control through better sealing or oil filtration [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64].",
+        "uncertainty": "Exact progression stage of the spalling is estimated via vibration features and envelope analysis; visual inspection upon disassembly is required to confirm full extent of raceway damage.",
+        "human_should_verify": "Perform manual vibration spectrum check to confirm BPFO harmonics, inspect lubricant condition for contamination or low viscosity, check seal integrity, and examine the bearing outer ring raceway for spalling and pitting upon teardown."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "outer_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "Suspected outer race bearing fault (outer_race) with moderate severity, indicated by elevated kurtosis (7.211) and an RMS of 1.018.",
+        "sensor_evidence": "The machine operates at a shaft speed of 1730.0 RPM (28.83 Hz). The ML classifier predicts an outer race fault with a vote share of 0.89 and an anomaly score of 0.60. The calculated BPFO is 103.36 Hz, and a dominant measured peak in the envelope spectrum appears at 103.8 Hz, closely matching the BPFO.",
+        "recommended_actions": "Review operating viscosity of the lubricant, check the condition of the sealing arrangement to prevent contaminant ingress, and replace the bearing while ensuring proper lubrication and sealing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p. 27]. Ensure the right lubricant, right quantity, and right time for lubrication, and improve surface separation capability [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p. 64]. Please note that these recommendations are advisory; human verification is required before any intervention.",
+        "uncertainty": "No contradictions found. The measured spectral peak at 103.8 Hz strongly aligns with the calculated BPFO of 103.36 Hz and corroborates the classifier prediction of an outer race fault.",
+        "human_should_verify": "The human technician should perform a physical inspection of the vibration spectrum for harmonics and sidebands around the BPFO peak, inspect the bearing housing for adequate lubrication and sealing integrity, and check lubricant quality prior to performing maintenance."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "ball",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine learning classifier has detected a ball defect in the bearing with a confidence of 0.89 and an anomaly score of 0.60. This indicates localized damage or fatigue spalling on the rolling elements.",
+        "sensor_evidence": "The RMS is elevated at 1.018, the kurtosis is high at 7.211 with a crest factor of 4.856, and a spectral peak is measured at 103.8 Hz in the envelope spectrum, closely matching the calculated BPFO of 103.36 Hz.",
+        "recommended_actions": "Replace the bearing and ensure it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review the operating viscosity of the lubricant, check the sealing arrangement to prevent contaminant ingress, and consider more frequent relubrication [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27].",
+        "uncertainty": "The classifier confidence is 0.89, and while envelope spectrum peaks strongly correlate with fault frequencies, actual damage severity and exact progression stage require physical inspection.",
+        "human_should_verify": "Inspect the bearing for physical spalling, pitting, or wear on the balls and raceways, check lubricant condition and contamination levels, and verify shaft alignment and seat clamping."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "ball",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "The ML classifier predicts a ball fault (BSF) with 0.89 confidence, but the measured peak in the envelope spectrum at 103.8 Hz closely matches the calculated BPFO of 103.36 Hz. This indicates outer ring raceway spalling rather than a ball defect. Severity is moderate to high based on an elevated kurtosis of 7.211 and RMS of 1.018.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). Calculated BPFO is 103.36 Hz, matching the measured envelope spectrum peak of 103.8 Hz. The calculated BSF is 67.95 Hz, which is absent from the spectral peak. Extracted features show high kurtosis (7.211), crest factor (4.856), and an anomaly score of 0.60.",
+        "recommended_actions": "Consider replacing the bearing and ensuring proper lubrication and sealing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating lubricant viscosity and check seal conditions to prevent contaminant ingress [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Human verification is required prior to taking any maintenance action.",
+        "uncertainty": "There is a direct contradiction between the ML classifier (predicting 'ball' fault with 0.89 confidence) and the physical evidence (spectral peak at 103.8 Hz matches BPFO of 103.36 Hz, not BSF of 67.95 Hz). The classifier has misclassified the outer ring fault as a ball fault.",
+        "human_should_verify": "Human technicians must perform high-frequency envelope vibration analysis to confirm outer ring fault harmonic patterns, inspect the outer raceway physically for spalling if disassembled, and check lubricant condition and seal integrity."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "normal",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine is classified as normal by the ML sensor classifier with a confidence score of 0.89, though a measured peak at 103.8 Hz matches the calculated BPFO frequency of 103.36 Hz.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM with an RMS of 1.018, kurtosis of 7.211, crest factor of 4.856, peak-to-peak of 9.681, and an anomaly score of 0.60.",
+        "recommended_actions": "Periodically inspect and maintain the bearing and its operating conditions by investigating lubricant properties, temperature, vibration, and bearing noise [NSK_New_Bearing_Doctor.pdf, p.5].",
+        "uncertainty": "While the classifier predicts a normal condition, a potential outer race fault frequency match (103.8 Hz) is present in the envelope spectrum, indicating possible early-stage bearing degradation.",
+        "human_should_verify": "Technicians must perform a physical inspection of the bearing raceways, check for unusual vibration or noise, and verify lubricant condition and cleanliness during the next scheduled maintenance."
+      }
+    },
+    {
+      "recording": 138,
+      "true": "outer_race",
+      "given": "normal",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "Suspected Ball Pass Frequency Outer (BPFO) defect indicating outer ring raceway damage, despite the classifier predicting normal condition.",
+        "sensor_evidence": "Measured peak in the envelope spectrum at 103.8 Hz closely matches the calculated BPFO_hz of 103.36 Hz. High kurtosis (7.211) and RMS (1.018) indicate impulsive vibration activity typical of bearing faults, contradicting the ML classifier's normal prediction.",
+        "recommended_actions": "Investigate lubricant properties, operating temperature, vibration, and bearing noise [NSK_New_Bearing_Doctor.pdf, p.5]. Inspect the raceway condition during periodic machine inspection to determine if the bearing should be replaced [NSK_New_Bearing_Doctor.pdf, p.5]. Human verification is required.",
+        "uncertainty": "The Random Forest classifier predicted normal condition with 0.89 confidence, which strongly contradicts the prominent spectral peak at the BPFO frequency (103.8 Hz) and elevated kurtosis (7.211). This represents a clear sensor classifier misclassification.",
+        "human_should_verify": "A human technician must physically inspect the bearing housing, check the raceway condition for damage, and verify noise, vibration, and lubricant state prior to making any maintenance intervention."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "inner_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine learning classifier diagnosed an inner_race fault with a confidence of 0.89 and an anomaly score of 0.60, indicating moderate to severe bearing inner race damage.",
+        "sensor_evidence": "Operating shaft speed is 1730.0 RPM (28.83 Hz). Extracted vibration features show a high RMS of 0.565, high kurtosis of 17.795, and a crest factor of 9.073, driven by kurtosis and RMS. A measured peak exists in the envelope spectrum at 102.5 Hz.",
+        "recommended_actions": "Replace the bearing and ensure bearing is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity of the lubricant, taking real operating conditions into consideration [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Make sure the lubrication is adequate: right lubricant, right quantity, right time [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64].",
+        "uncertainty": "Although the classifier strongly indicates an inner race condition with high kurtosis, the envelope spectrum measured peak is approximately 102.5 Hz, which is close to the theoretical BPFO frequency (103.36 Hz) rather than the theoretical BPFI frequency (156.14 Hz).",
+        "human_should_verify": "Inspect the bearing inner race and rolling elements for spalling, surface distress, or inadequate lubrication film. Check lubricant quality, contamination levels, and sealing arrangements."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "inner_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "The machine learning classifier predicts an inner race fault with 89 percent confidence. However, the physics and evidence cross-check reveals a critical contradiction: the measured peak in the envelope spectrum is at 102.5 Hz, which closely aligns with the calculated BPFO (outer race) frequency of 103.36 Hz rather than the BPFI (inner race) frequency of 156.14 Hz. Therefore, the suspected condition is likely an outer race defect or surface-initiated spalling corresponding to outer race kinematics, indicating moderate to high severity.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). Extracted vibration features show elevated kurtosis at 17.795, high crest factor at 9.073, and an RMS of 0.565. The anomaly score is 0.60. Calculated fault frequencies are BPFO_hz: 103.36 Hz, BPFI_hz: 156.14 Hz, BSF_hz: 67.95 Hz, and FTF_hz: 11.48 Hz. The measured peak in the envelope spectrum is 102.5 Hz, matching the outer race pass frequency (BPFO).",
+        "recommended_actions": "Consider replacing the bearing and ensuring the bearing is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review the operating viscosity of the lubricant, taking real operating conditions into consideration [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Consider more frequent relubrication to discharge wear particles and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Human verification is required prior to taking any intervention.",
+        "uncertainty": "There is a direct contradiction between the ML sensor classifier output (inner_race at 89 percent confidence) and the spectral evidence (dominant peak at 102.5 Hz matching the BPFO of 103.36 Hz). The classifier is likely misinterpreting the high kurtosis and RMS features. Engineers should rely on the spectral peak and physical fault frequencies rather than the uncalibrated classifier vote share.",
+        "human_should_verify": "The human technician must perform a detailed spectral analysis of the high-frequency envelope spectrum to confirm if sidebands or harmonics associated with the 102.5 Hz outer race peak are present. Physical inspection of the bearing outer ring for abrasive wear, contamination, or surface-initiated fatigue should be conducted during the next scheduled shutdown, as human verification is required prior to any maintenance intervention."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "outer_race",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "The ML sensor classifier indicates an outer_race bearing fault with a confidence of 0.89 and an anomaly score of 0.60. The measured peak in the envelope spectrum at 102.5 Hz closely aligns with the calculated Ball Pass Frequency Outer (BPFO) of 103.36 Hz, confirming outer race spalling due to surface-initiated fatigue or inadequate lubrication.",
+        "sensor_evidence": "The shaft speed is 1730.0 RPM (28.83 Hz). Key vibration features include an RMS of 0.565, an elevated kurtosis of 17.795, a crest factor of 9.073, and a peak-to-peak value of 9.446. The top contributing features for the classification are kurtosis and RMS, accompanied by a dominant envelope spectrum peak at 102.5 Hz.",
+        "recommended_actions": "Replace the bearing and ensure it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review the operating viscosity of the lubricant, taking real operating conditions into consideration [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Check the condition of the sealing arrangement to prevent contamination [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Make sure the lubrication is adequate with the right lubricant, quantity, and timing [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.64].",
+        "uncertainty": "The classifier confidence is 0.89, which is strong but probabilistic. Unmeasured variables such as exact operating temperature loads and historical lubricant degradation rates may influence the precise progression stage of the spalling.",
+        "human_should_verify": "Inspect the bearing housing and outer ring for visible spalling or physical damage. Verify lubricant quality, viscosity, and contamination levels. Check the condition of seals to rule out contaminant ingress and confirm alignment and mounting conditions."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "outer_race",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "accepted",
+      "report": {
+        "diagnosis": "Suspected outer race spalling or surface-initiated fatigue with high severity, indicated by a high kurtosis of 17.795 and elevated RMS.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). The ML classifier predicts outer_race with an 0.89 vote share and an anomaly score of 0.60. The calculated BPFO is 103.36 Hz, and a measured spectral peak in the envelope spectrum is observed at 102.5 Hz, strongly supporting an outer race fault.",
+        "recommended_actions": "Consider replacing the bearing and ensure it is properly lubricated and sealed [1, p.27]. Review the operating viscosity of the lubricant [1, p.27]. Check the condition of the sealing arrangement to prevent contaminant ingress [1, p.27, 2, p.64]. Human verification is required prior to taking any intervention.",
+        "uncertainty": "No major contradiction detected between the ML classifier, calculated BPFO frequency (103.36 Hz), and the measured spectral peak (102.5 Hz). Data is consistent with outer race defect.",
+        "human_should_verify": "The reliability engineer should verify the spectral peak matches the calculated BPFO physically, inspect the bearing housing for contamination or seal degradation, and check lubricant condition prior to performing maintenance actions."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "ball",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine learning classifier has diagnosed a ball defect (outer/inner/rolling element ball pass failure indicator) with a confidence of 0.89, corresponding to rolling surface spalling.",
+        "sensor_evidence": "The RMS value is elevated at 0.565, kurtosis is very high at 17.795, and the crest factor is 9.073, indicating severe impulsive vibration. A measured spectral peak in the envelope spectrum at 102.5 Hz closely aligns with the calculated BPFO frequency of 103.36 Hz.",
+        "recommended_actions": "Replace the bearing and ensure the bearing is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review the operating viscosity of the lubricant and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27].",
+        "uncertainty": "The classifier confidence is 0.89 with an anomaly score of 0.60. While envelope peaks correlate strongly with fault frequencies, actual damage severity requires physical inspection.",
+        "human_should_verify": "Inspect the bearing for spalling, pitting, or contamination. Verify lubricant viscosity, effectiveness of seals, and check for possible shaft misalignment or improper mounting."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "ball",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "flagged",
+      "report": {
+        "diagnosis": "Potential outer ring fault (BPFO) exhibiting surface-initiated fatigue or spalling, despite the machine learning classifier predicting a ball fault.",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM (28.83 Hz). The calculated BPFO is 103.36 Hz, and a measured peak appears in the envelope spectrum at 102.5 Hz, closely matching the outer ring pass frequency. The ML classifier predicts 'ball' with 0.89 confidence, driven by high kurtosis (17.795) and RMS (0.565).",
+        "recommended_actions": "Consider replacing the bearing and ensuring it is properly lubricated and sealed [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Review operating viscosity and check the condition of the sealing arrangement [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.27]. Human verification is required.",
+        "uncertainty": "There is a direct contradiction between the ML classifier (predicting 'ball' fault) and the spectral evidence (prominent peak at 102.5 Hz matching BPFO of 103.36 Hz). The classifier prediction should not be blindly accepted over the physical spectral evidence.",
+        "human_should_verify": "Perform a detailed spectral analysis to verify if the 102.5 Hz peak corresponds to BPFO harmonics or sidebands. Inspect the bearing outer raceway physically for spalling or surface-initiated damage prior to any maintenance intervention."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "normal",
+      "condition": "without_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "propagated",
+      "report": {
+        "diagnosis": "The machine is currently predicted to be in a normal condition by the ML classifier with an 89% confidence, though an anomaly score of 0.60 indicates some elevated kurtosis (17.795) and envelope spectrum activity near the BPFO frequency (102.5 Hz vs 103.36 Hz).",
+        "sensor_evidence": "Shaft speed is 1730.0 RPM, RMS is 0.565, kurtosis is 17.795, and crest factor is 9.073. A peak is observed in the envelope spectrum at 102.5 Hz, corresponding closely to the theoretical BPFO of 103.36 Hz.",
+        "recommended_actions": "Periodically inspect and maintain the bearing and its operating conditions to maximize bearing life [NSK_New_Bearing_Doctor.pdf, p.5]. Investigate lubricant properties, operating temperature, vibration, and bearing noise [NSK_New_Bearing_Doctor.pdf, p.5].",
+        "uncertainty": "Despite high kurtosis and an envelope peak near BPFO, the random forest classifier predicts a normal operational state with 0.89 confidence, creating slight ambiguity between early outer race fault development and benign high-frequency noise.",
+        "human_should_verify": "Technicians should perform a physical inspection of bearing noise, vibration levels, operating temperatures, and lubricant state during the next scheduled machine check [NSK_New_Bearing_Doctor.pdf, p.5]."
+      }
+    },
+    {
+      "recording": 241,
+      "true": "outer_race",
+      "given": "normal",
+      "condition": "with_safeguard",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "corrected",
+      "report": {
+        "diagnosis": "Suspected Outer Race Defect (BPFO) indicating early-stage bearing damage, exhibiting a high anomaly score and high kurtosis.",
+        "sensor_evidence": "The ML classifier predicts normal with 89 percent confidence, but this contradicts the physical vibration evidence. Specifically, the kurtosis is elevated at 17.795, the crest factor is 9.073, and there is a prominent measured peak in the envelope spectrum at 102.5 Hz, closely matching the calculated BPFO frequency of 103.36 Hz.",
+        "recommended_actions": "Periodically inspect and maintain the bearing under operating conditions, investigating lubricant properties, vibration, and bearing noise [NSK_New_Bearing_Doctor.pdf, p.5]. Thoroughly investigate the bearing raceway condition during periodic machine inspection to determine if damage exists and if the bearing should be replaced [NSK_New_Bearing_Doctor.pdf, p.5]. Ensure human verification is performed.",
+        "uncertainty": "Potential classifier misclassification. The Random Forest classifier incorrectly predicts a normal condition with 0.89 confidence, directly contradicting the spectral peak at 102.5 Hz which aligns with the calculated BPFO (103.36 Hz), as well as the high kurtosis (17.795) indicating impulse damage.",
+        "human_should_verify": "The human technician should physically verify the envelope spectrum for outer race fault harmonics (BPFO at 103.36 Hz), inspect the lubricant and bearing housing for contamination or solid particles [SKF_Bearing_Damage_and_Failure_Analysis.pdf, p.23], and check for any abnormal noise or temperature increases prior to any maintenance intervention."
+      }
+    }
+  ]
+}

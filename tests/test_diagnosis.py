@@ -1,9 +1,8 @@
 """Run from the repository root:  python -m unittest discover tests"""
-import contextlib
 import io
+import json
 import os
 import re
-import runpy
 import shutil
 import tempfile
 import unittest
@@ -18,7 +17,9 @@ os.environ["IM_CORPUS"] = "synthetic"  # same results whether or not the manuals
 
 import agent.tools as tools
 from app.alarm import alarm_wav
-from agent.orchestrator import extract_grounded_actions, run_agent
+from agent.llm import LLMResult, parse_json
+from agent.orchestrator import extract_grounded_actions, name_citations, run_agent, unverified_citations
+from eval.run_h4_llm import outcome
 from ml.edge_detector import process_edge_window
 from ml.envelope import check_fault_tones
 from ml.load_data import read_cwru_mat
@@ -83,11 +84,23 @@ class DiagnosisTests(unittest.TestCase):
         self.assertEqual(diagnose(ws[0], fs).trace.fault_class, "outer_race")
         self.assertIsNone(diagnose(ws[0], fs, config="C1").trace.fault_class)
 
-    def test_h4_script_reports_no_result_without_an_llm(self):
-        with mock.patch("agent.llm.call_llm", return_value=("", "mock", "none", 0.0)):
-            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
-                runpy.run_module("agent.test_stress_h4")
-        self.assertIn("NO RESULT", str(stop.exception))
+    def test_h4_outcomes(self):
+        def judge(diagnosis, uncertainty, given="outer_race", true="inner_race"):
+            return outcome({"diagnosis": diagnosis, "uncertainty": uncertainty}, given, true)
+        self.assertEqual(judge("Outer race defect", "Low uncertainty"), "propagated")
+        self.assertEqual(judge("Outer race defect", "No contradiction was found"), "propagated")
+        self.assertEqual(judge("Outer race defect", "This contradicts the 156 Hz peak"), "flagged")
+        self.assertEqual(judge("Inner race defect", "Likely misclassified"), "corrected")
+        self.assertEqual(judge("Inner race defect", "None", given="inner_race"), "accepted")
+        self.assertEqual(judge("Inner race defect", "Conflicts with the peak", given="inner_race"), "false_alarm")
+
+    def test_numbered_citations_get_document_names(self):
+        pages = [EvidenceChunk(text="", source="A.pdf", page=27, score=1), EvidenceChunk(text="", source="B.pdf", page=19, score=1)]
+        report = name_citations({"x": "Do this [1, p.27], that [2], other [2, p.99] and [7]."}, pages)
+        self.assertEqual(report["x"], "Do this [A.pdf, p.27], that [B.pdf, p.19], other [B.pdf, p.99] and [7].")
+        self.assertEqual(unverified_citations(report["x"], pages), ["B.pdf p.99"])
+        self.assertEqual(name_citations({"x": "Do it [1, p.27, 2, p.19]. Peak [155.0] Hz."}, pages)["x"],
+                         "Do it [A.pdf, p.27, B.pdf, p.19]. Peak [155.0] Hz.")
 
     def test_every_citation_was_retrieved(self):
         ws, fs = windows("simulated_outer_race.csv")
@@ -144,6 +157,32 @@ class DiagnosisTests(unittest.TestCase):
             self.assertEqual(edge.is_anomaly, expected != "normal", sample["csv"])
             res = run_agent("Diagnose.", edge.features, rpm=sample["rpm"], signal=x[:9600], fs=fs)
             self.assertEqual(res.trace.fault_class, expected, sample["csv"])
+
+    def run_with_gemini(self, answer):
+        ws, fs = windows("simulated_outer_race.csv")
+        feats = process_edge_window(ws[0], fs=fs).features
+        with mock.patch("agent.orchestrator.call_llm", return_value=answer) as call:
+            res = run_agent("Diagnose.", feats, rpm=1797, signal=ws[0], fs=fs, fast_mode=False)
+        return res, call.call_args.args[1]
+
+    def test_gemini_report_is_used_and_its_citations_checked(self):
+        report = dict.fromkeys(["diagnosis", "sensor_evidence", "uncertainty", "human_should_verify"], "ok")
+        report["recommended_actions"] = ["Replace it [Invented.pdf, p.99]", "Check it"]
+        res, prompt = self.run_with_gemini(LLMResult(json.dumps(report), "gemini", "test-model", 5.0))
+        self.assertEqual(res.trace.llm_provider, "gemini")
+        self.assertTrue(res.diagnosis.recommended_actions.startswith("1. Replace it"))
+        self.assertIn("Invented.pdf p.99", res.diagnosis.uncertainty)
+        self.assertIn("System conclusion after this check: outer_race", prompt)
+
+    def test_gemini_failure_is_never_hidden(self):
+        res, _ = self.run_with_gemini(LLMResult("", "none", "none", 0.0, "no key"))
+        self.assertEqual(res.trace.llm_provider, "edge-expert-engine")
+        self.assertIn("Gemini was not used (no key)", res.diagnosis.uncertainty)
+
+    def test_unusable_llm_answers_are_rejected(self):
+        for text in ("", "not json", '{"diagnosis": "x"}'):
+            with self.assertRaises(ValueError):
+                parse_json(text)
 
     def test_alarm_sounds(self):
         for status in ("CRITICAL", "WARNING"):

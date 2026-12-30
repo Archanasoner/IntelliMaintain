@@ -51,6 +51,8 @@ def main():
     ml = load("ml/results/metrics.json")
     ab = load("eval/results/ablation_cwru.json")
     rt = load("eval/results/retrieval_manuals.json")
+    gem = load("eval/results/h4_gemini_reviewed.json")["summary"]
+    without, with_ = gem["without_safeguard"], gem["with_safeguard"]
     cross, leak, h4 = ml["cross_load"], ml["random_split_LEAKS"], ab["h4_error_propagation"]
     low, high = rt["hybrid_minus_dense_mrr_95ci"]
     gain = rt["hybrid"]["mrr@3"] - rt["dense"]["mrr@3"]
@@ -70,7 +72,7 @@ def main():
         ["2. Calculate", "Fault frequencies of the SKF 6205-2RS bearing from shaft speed (BPFO, BPFI, BSF, FTF)"],
         ["3. Check", "Envelope spectrum of the signal. If it clearly shows a different fault, it overrides the classifier"],
         ["4. Retrieve", "BM25 and TF-IDF hybrid search over published manuals"],
-        ["5. Report", "Fixed local rules by default; Gemini is optional and has not been evaluated"]], [3, 14])]
+        ["5. Report", "Fixed local rules by default; Gemini is optional"]], [3, 14])]
 
     s += [Paragraph("Data sources", H1)] + bullets([
         "Signals: Case Western Reserve University (CWRU) Bearing Data Center, 48 kHz drive-end recordings. We use 40 recordings: "
@@ -101,7 +103,19 @@ def main():
                     f"answer. False conflicts on correct labels: {pct(h4['C5']['false_conflicts_on_correct_labels'])}. The check works only when "
                     "the fault produces a clear repeating impact in the signal.", BODY)]
 
-    s += [Paragraph("Result 4: finding the right manual page (H2)", H1),
+    s += [Paragraph("Result 4: wrong labels given to Gemini (H4)", H1),
+          Paragraph(f"We gave Gemini {without['wrong_labels']} wrong labels on three unseen recordings with a measurable fault frequency. "
+                    "Without the safeguard it was told to trust the classifier. With it, it was told to cross-check the label "
+                    "against the measured frequency.", BODY),
+          table([["", "Without safeguard", "With safeguard"],
+                 ["Diagnosis correct despite the wrong label", f"{without['diagnosis_correct']} of {without['wrong_labels']}", f"{with_['diagnosis_correct']} of {with_['wrong_labels']}"],
+                 ["Conflicting frequency pointed out", f"{without['conflict_noted']} of {without['wrong_labels']}", f"{with_['conflict_noted']} of {with_['wrong_labels']}"],
+                 ["Correct labels kept (control)", f"{without['correct_labels_kept']} of {without['correct_labels']}", f"{with_['correct_labels_kept']} of {with_['correct_labels']}"]], [8, 4.5, 4.5]),
+          Spacer(1, 6),
+          Paragraph("This is a small test on easy recordings, and the version without the safeguard was told to trust the label, "
+                    "which favours the safeguard. 22 of 24 answers came from gemini-3.5-flash-lite.", BODY)]
+
+    s += [Paragraph("Result 5: finding the right manual page (H2)", H1),
           table([["Method", "Hit@1", "Hit@3", "MRR@3"]] + [
               [n, pct(rt[m]["hit@1"]), pct(rt[m]["hit@3"]), f"{rt[m]['mrr@3']:.3f}"]
               for m, n in [("dense", "Dense (TF-IDF)"), ("bm25", "BM25"), ("hybrid", "Hybrid (used in the app)"),
@@ -114,8 +128,8 @@ def main():
         "CWRU uses the same bearings at every load, so a new machine would be harder than our test.",
         "The model works only for 48 kHz signals from this test rig, and its confidence values are not calibrated.",
         "The alarm limits for kurtosis and RMS are project settings, not values from an ISO standard.",
-        "The Gemini mode and the quality of LLM explanations have not been measured.",
-        "The retrieval questions and page labels were drafted with an AI assistant and need checking by the team.",
+        "Gemini was tested only on 12 cases (Result 4). The overall quality of its explanations has not been measured.",
+        "The retrieval questions, page labels and Gemini scores were prepared with an AI assistant and need checking by the team.",
         "The dashboard is a demonstration. It is not connected to a plant or a maintenance system."])
 
     SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm, bottomMargin=1.8 * cm,
