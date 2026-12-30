@@ -7,6 +7,7 @@ import runpy
 import shutil
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -16,6 +17,7 @@ from scipy.io import savemat
 os.environ["IM_CORPUS"] = "synthetic"  # same results whether or not the manuals are downloaded
 
 import agent.tools as tools
+from app.alarm import alarm_wav
 from agent.orchestrator import extract_grounded_actions, run_agent
 from ml.edge_detector import process_edge_window
 from ml.envelope import check_fault_tones
@@ -142,6 +144,13 @@ class DiagnosisTests(unittest.TestCase):
             self.assertEqual(edge.is_anomaly, expected != "normal", sample["csv"])
             res = run_agent("Diagnose.", edge.features, rpm=sample["rpm"], signal=x[:9600], fs=fs)
             self.assertEqual(res.trace.fault_class, expected, sample["csv"])
+
+    def test_alarm_sounds(self):
+        for status in ("CRITICAL", "WARNING"):
+            with wave.open(io.BytesIO(alarm_wav(status))) as f:
+                samples = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
+            self.assertGreater(np.abs(samples).max(), 10000)
+        self.assertNotEqual(alarm_wav("CRITICAL"), alarm_wav("WARNING"))
 
     def test_reads_uploaded_mat_files(self):
         # Like the original 175.mat, this file holds a second signal that must be ignored
