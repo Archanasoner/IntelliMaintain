@@ -3,6 +3,7 @@ Hypothesis H2: does hybrid retrieval beat dense retrieval?
 
     python -m eval.run_retrieval                      # the published manuals in data/manuals
     python -m eval.run_retrieval --corpus synthetic   # the old synthetic demo texts
+    python -m eval.run_retrieval --bge                # also test BGE embeddings (downloads the model)
 
 The queries were written, and their correct pages labelled, before any scores were looked at.
 For the manuals, unlabelled pages found by any method were then reviewed without showing which
@@ -32,7 +33,10 @@ def load_queries(corpus):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", choices=["manuals", "synthetic"], default="manuals")
-    corpus = ap.parse_args().corpus
+    ap.add_argument("--bge", action="store_true")
+    args = ap.parse_args()
+    corpus = args.corpus
+    modes = ["dense", "bm25", "hybrid"] + (["embed", "hybrid_embed"] if args.bge else [])
     queries = load_queries(corpus)
     retriever = MaintenanceRetriever(corpus=corpus)
     sources = sorted({c["source"] for c in retriever.chunks})
@@ -40,7 +44,7 @@ def main():
     if missing:
         raise SystemExit(f"These labelled documents are not loaded: {sorted(missing)}. Run: python -m rag.download_manuals")
     results, rr = {"corpus": corpus, "documents": sources, "n_queries": len(queries), "k": K}, {}
-    for mode in ("dense", "bm25", "hybrid"):
+    for mode in modes:
         ranks = []
         for query, relevant in queries:
             pages = [(e.source, e.page) for e in retriever.retrieve(query, k=K, mode=mode)]
@@ -50,16 +54,19 @@ def main():
         results[mode] = {"hit@1": round(float((ranks == 1).mean()), 3),
                          f"hit@{K}": round(float((ranks > 0).mean()), 3),
                          f"mrr@{K}": round(float(rr[mode].mean()), 3)}
-        print(f"{mode:7s} {results[mode]}")
+        print(f"{mode:12s} {results[mode]}")
 
     # Paired bootstrap over queries: an interval containing 0 means no clear difference
     rng = np.random.default_rng(0)
-    for base in ("dense", "bm25"):
-        diff = rr["hybrid"] - rr[base]
+    pairs = [("hybrid", "dense"), ("hybrid", "bm25")]
+    if args.bge:
+        pairs += [("embed", "dense"), ("hybrid_embed", "embed"), ("hybrid_embed", "hybrid")]
+    for new, base in pairs:
+        diff = rr[new] - rr[base]
         boot = [rng.choice(diff, len(diff)).mean() for _ in range(5000)]
         low, high = (round(float(v), 3) for v in np.percentile(boot, [2.5, 97.5]))
-        results[f"hybrid_minus_{base}_mrr_95ci"] = [low, high]
-        print(f"hybrid - {base}: MRR difference {diff.mean():+.3f}, 95% CI [{low}, {high}]")
+        results[f"{new}_minus_{base}_mrr_95ci"] = [low, high]
+        print(f"{new} - {base}: MRR difference {diff.mean():+.3f}, 95% CI [{low}, {high}]")
 
     out = HERE / "results" / f"retrieval_{corpus}.json"
     out.parent.mkdir(exist_ok=True)

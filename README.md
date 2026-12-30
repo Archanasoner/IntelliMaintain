@@ -14,6 +14,7 @@ streamlit run app/dashboard.py
 ```
 python -m unittest discover tests
 python -m eval.run_retrieval                 # H2: dense vs BM25 vs hybrid
+python -m eval.run_retrieval --bge           # also BGE embeddings (downloads a 130 MB model)
 python -m eval.run_ablation --data samples   # C0-C5 on the simulated demo signals
 python -m eval.run_ablation --data cwru      # C0-C5 on real CWRU files in data/raw
 python -m agent.test_stress_h4               # H4 with a live LLM (needs GEMINI_API_KEY)

@@ -8,26 +8,48 @@
   "n_queries": 42,
   "k": 3,
   "dense": {
-    "hit@1": 0.643,
-    "hit@3": 0.905,
-    "mrr@3": 0.766
+    "hit@1": 0.738,
+    "hit@3": 0.881,
+    "mrr@3": 0.802
   },
   "bm25": {
-    "hit@1": 0.643,
-    "hit@3": 0.857,
-    "mrr@3": 0.738
+    "hit@1": 0.762,
+    "hit@3": 0.929,
+    "mrr@3": 0.837
   },
   "hybrid": {
-    "hit@1": 0.714,
+    "hit@1": 0.81,
     "hit@3": 0.881,
-    "mrr@3": 0.786
+    "mrr@3": 0.841
+  },
+  "embed": {
+    "hit@1": 0.667,
+    "hit@3": 0.905,
+    "mrr@3": 0.774
+  },
+  "hybrid_embed": {
+    "hit@1": 0.762,
+    "hit@3": 0.929,
+    "mrr@3": 0.841
   },
   "hybrid_minus_dense_mrr_95ci": [
-    -0.024,
-    0.071
+    0.0,
+    0.091
   ],
   "hybrid_minus_bm25_mrr_95ci": [
-    -0.02,
-    0.119
+    -0.04,
+    0.048
+  ],
+  "embed_minus_dense_mrr_95ci": [
+    -0.159,
+    0.103
+  ],
+  "hybrid_embed_minus_embed_mrr_95ci": [
+    -0.04,
+    0.171
+  ],
+  "hybrid_embed_minus_hybrid_mrr_95ci": [
+    -0.099,
+    0.099
   ]
 }

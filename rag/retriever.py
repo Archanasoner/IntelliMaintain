@@ -3,9 +3,13 @@ Person 2 Deliverable: RAG Hybrid Retrieval Pipeline
 ----------------------------------------------------
 Reads the real manuals in data/manuals/ (see rag/download_manuals.py). If there are none it uses
 the synthetic demo texts in rag/corpus/, whose sources are all named SYNTHETIC_*. Provides:
-- Dense Vector Retrieval (Cosine Semantic Space)
-- Sparse Keyword Retrieval (BM25Okapi)
-- Hybrid Reciprocal Rank Fusion (RRF) + Re-ranking
+- dense:        TF-IDF word vectors, cosine similarity
+- bm25:         BM25 keyword scores
+- hybrid:       weighted sum of dense and bm25, plus small keyword boosts
+- embed:        BGE sentence embeddings, cosine similarity (rag/embeddings.py)
+- hybrid_embed: reciprocal rank fusion of embed and bm25
+
+Set IM_RAG_BACKEND=bge to make the app use embed for "dense" and hybrid_embed for "hybrid".
 """
 import json
 import os
@@ -14,7 +18,8 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+import snowballstemmer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from rank_bm25 import BM25Okapi
 
 from schemas import EvidenceChunk
@@ -25,6 +30,9 @@ CHUNK_WORDS = 220
 MIN_SECTION_WORDS = 60
 MIN_CHUNK_WORDS = 40
 CACHE_VERSION = 3
+RRF_K = 60  # standard constant for reciprocal rank fusion
+BGE_MODES = {"dense": "embed", "hybrid": "hybrid_embed"}
+_STEMMER = snowballstemmer.stemmer("english")
 
 
 def split_page(text: str) -> List[str]:
@@ -82,6 +90,7 @@ class MaintenanceRetriever:
         corpus = corpus or os.getenv("IM_CORPUS")
         self.corpus_dir = corpus_dir
         self.chunks: List[Dict[str, Any]] = []
+        self._vectors: Optional[np.ndarray] = None  # BGE vectors, computed on first use
         if corpus != "synthetic":
             self._load_manuals(manuals_dir)
         self.corpus = "manuals" if self.chunks else "synthetic"
@@ -96,8 +105,7 @@ class MaintenanceRetriever:
 
         # Build Dense Vector Space
         self.vectorizer = TfidfVectorizer(
-            ngram_range=(1, 2),
-            stop_words="english",
+            analyzer=self._words_and_pairs,
             max_features=5000,
             sublinear_tf=True
         )
@@ -105,7 +113,24 @@ class MaintenanceRetriever:
         self.dense_matrix = self.vectorizer.fit_transform(texts)
 
     def _tokenize(self, text: str) -> List[str]:
-        return re.findall(r"\b\w+\b", text.lower())
+        """Lower-case word stems without stop words, so "spalled" matches "spalling"."""
+        words = [w for w in re.findall(r"\b\w+\b", text.lower()) if w not in ENGLISH_STOP_WORDS]
+        return _STEMMER.stemWords(words)
+
+    def _words_and_pairs(self, text: str) -> List[str]:
+        words = self._tokenize(text)
+        return words + [f"{a} {b}" for a, b in zip(words, words[1:])]
+
+    def _embedding_scores(self, query: str) -> np.ndarray:
+        from rag.embeddings import passage_vectors, query_vector
+        if self._vectors is None:
+            self._vectors = passage_vectors([c["text"] for c in self.chunks], MANUALS_DIR / ".cache")
+        return self._vectors @ query_vector(query)
+
+    def _top(self, scores: np.ndarray, k: int) -> List[EvidenceChunk]:
+        return [EvidenceChunk(text=self._display(self.chunks[i]), source=self.chunks[i]["source"],
+                              page=self.chunks[i]["page"], score=round(float(scores[i]), 3))
+                for i in np.argsort(-scores, kind="stable")[:k]]
 
     def _load_manuals(self, manuals_dir: Path):
         for path in sorted(manuals_dir.glob("*.pdf")):
@@ -159,9 +184,7 @@ class MaintenanceRetriever:
     def retrieve(self, query: str, k: int = 3, mode: str = "hybrid") -> List[EvidenceChunk]:
         """
         Retrieves top-k evidence chunks based on mode:
-        - 'dense': Semantic TF-IDF space cosine similarity (C1 / C4)
-        - 'bm25': BM25 keyword matching
-        - 'hybrid': Normalized Weighted Fusion of BM25 + Dense with domain re-ranking (C2 / C5)
+        'dense' (C1 / C4), 'bm25', 'hybrid' (C2 / C5), 'embed' or 'hybrid_embed'; see the top of this file.
         """
         if not self.chunks:
             return []
@@ -171,6 +194,14 @@ class MaintenanceRetriever:
         bm25_raw = np.array(self.bm25.get_scores(tokenized_q), dtype=float)
         max_bm25 = np.max(bm25_raw) if np.max(bm25_raw) > 0 else 1.0
         bm25_norm = bm25_raw / max_bm25
+
+        if mode in ("embed", "hybrid_embed"):
+            similarity = self._embedding_scores(query)
+            if mode == "embed":
+                return self._top(similarity, k)
+            fused = sum(1.0 / (RRF_K + 1 + np.argsort(np.argsort(-s, kind="stable"), kind="stable"))
+                        for s in (similarity, bm25_raw))
+            return self._top(fused / fused.max(), k)
 
         # 2. Dense Vector Scoring
         q_vec = self.vectorizer.transform([query])
@@ -254,6 +285,8 @@ def get_retriever() -> MaintenanceRetriever:
 
 def retrieve_evidence(query: str, k: int = 3, mode: str = "hybrid") -> List[EvidenceChunk]:
     """Exposed interface conforming to schemas.py contract."""
+    if os.getenv("IM_RAG_BACKEND", "tfidf").lower() == "bge":
+        mode = BGE_MODES.get(mode, mode)
     retriever = get_retriever()
     return retriever.retrieve(query=query, k=k, mode=mode)
 

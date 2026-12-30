@@ -116,6 +116,21 @@ class DiagnosisTests(unittest.TestCase):
             "Actions:\n• Select appropriate fits\n• Solution codes 39 and 41.\n39 Etching of rolling surfaces\n• Occurs at standstill."))
         self.assertEqual(extract_grounded_actions([page]), ["Select appropriate fits [Manual.pdf, p.9]"])
 
+    def test_word_forms_match(self):
+        r = MaintenanceRetriever(corpus="synthetic")
+        self.assertEqual(r._tokenize("The spalled raceways"), r._tokenize("spalling raceway"))
+
+    def test_embedding_search(self):
+        """Uses a tiny stand-in for the BGE model: one number per topic word."""
+        topics = ["fluting", "corrosion", "unbalance"]
+        fake = lambda texts: np.array([[t.lower().count(w) + 1e-3 for w in topics] for t in texts], dtype=np.float32)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("rag.embeddings.encode", fake), \
+                mock.patch("rag.retriever.MANUALS_DIR", Path(tmp)):
+            r = MaintenanceRetriever(corpus="synthetic")
+            self.assertEqual(r.retrieve("fluting", k=1, mode="embed")[0].page, 36)
+            self.assertEqual(r.retrieve("electrical fluting", k=1, mode="hybrid_embed")[0].page, 36)
+            self.assertEqual(len(list(Path(tmp).glob(".cache/bge_*.npy"))), 1)
+
     def test_reads_a_real_pdf(self):
         docs = Path(__file__).resolve().parent.parent / "docs"
         with tempfile.TemporaryDirectory() as tmp:
