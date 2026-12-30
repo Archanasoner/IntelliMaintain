@@ -22,13 +22,12 @@ import agent.orchestrator as orchestrator
 import agent.tools as tools
 from agent.orchestrator import run_agent
 from ml.edge_detector import process_edge_window
-from ml.load_data import RAW_DIR, TRAIN_FS_HZ, load_signal, parse_name, window_signal
+from ml.load_data import LOAD_RPM, RAW_DIR, TRAIN_FS_HZ, load_signal, parse_name, window_signal
 from ml.stream_feeder import load_vibration_series
 from schemas import ClassifyResult
 
 CONFIGS = ["C0", "C1", "C2", "C3", "C4", "C5"]
 CLASSES = ["normal", "inner_race", "outer_race", "ball"]
-LOAD_RPM = {0: 1797.0, 1: 1772.0, 2: 1750.0, 3: 1730.0}
 SEGMENT_SEC = 0.2
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 QUESTION = "Diagnose the bearing condition and recommend maintenance."
