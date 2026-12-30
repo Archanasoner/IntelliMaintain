@@ -10,7 +10,7 @@ pypdf
 certifi
 cryptography  # the NSK manual is an encrypted PDF
 pydantic
-streamlit
+streamlit>=1.52  # st.html can run the alarm button's script
 matplotlib
 seaborn
 google-genai

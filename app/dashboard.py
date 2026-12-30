@@ -24,6 +24,7 @@ from schemas import Diagnosis, AgentResult
 import agent.orchestrator
 importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
+from app.alarm import alarm_html
 from agent.tools import ML_LOAD_ERROR, fault_frequency_calc
 from ml.envelope import envelope_spectrum
 from ml.load_data import FILE_INFO, read_cwru_mat
@@ -471,6 +472,10 @@ except FileNotFoundError as e:
 
 use_fast_mode = "Edge Diagnostic" in engine_mode
 
+alarm_on = st.sidebar.toggle("Alarm Sound", value=True, help="Beeps when a fault is detected: fast for CRITICAL, slow for WARNING.")
+if st.sidebar.button("Test Alarm Sound"):
+    st.html(alarm_html("WARNING").replace("Fault detected.", "This is only a sound test."), unsafe_allow_javascript=True)
+
 edge_threshold = st.sidebar.slider("Kurtosis Display Limit", min_value=3.5, max_value=7.0, value=4.5, step=0.1)
 
 
@@ -536,6 +541,7 @@ These recordings were not used to train the model. Their true condition is liste
     start_stream = col_btn1.button("Acquire Telemetry Stream", type="primary")
     stop_stream = col_btn2.button("Halt Acquisition")
 
+    alarm_placeholder = st.empty()
     metrics_placeholder = st.empty()
     chart_placeholder = st.empty()
     copilot_placeholder = st.empty()
@@ -666,6 +672,8 @@ These recordings were not used to train the model. Their true condition is liste
             # Trigger Advisory Copilot on Breach
             if edge_res.is_anomaly and not copilot_triggered:
                 copilot_triggered = True
+                if alarm_on:
+                    alarm_placeholder.html(alarm_html(edge_res.status), unsafe_allow_javascript=True)
                 with copilot_placeholder.container():
                     st.markdown("---")
                     render_html("""
