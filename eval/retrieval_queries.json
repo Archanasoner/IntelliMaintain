@@ -1,0 +1,222 @@
+[
+ {
+  "query": "has a fan motor ever failed because dust from a conveyor got into the grease",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 3
+ },
+ {
+  "query": "past case where a better dust seal was added after bearing replacement",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 3
+ },
+ {
+  "query": "previous pump failure caused by poor alignment with the motor",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 9
+ },
+ {
+  "query": "slurry pump rattling noise what was found",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 9
+ },
+ {
+  "query": "standby motor damaged by vibration from a neighbouring machine",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 16
+ },
+ {
+  "query": "why do we rotate idle backup motors every week",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 16
+ },
+ {
+  "query": "example of a survey where the motor was found healthy",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 24
+ },
+ {
+  "query": "how much grease was added during the routine check on the exhaust motor",
+  "target_source": "Historical_Plant_Maintenance_Logs.pdf",
+  "target_page": 24
+ },
+ {
+  "query": "what vibration velocity means the machine must be stopped",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 4
+ },
+ {
+  "query": "is 2 mm/s acceptable for a medium motor in continuous running",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 4
+ },
+ {
+  "query": "how do I tell imbalance apart from a bearing problem",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 11
+ },
+ {
+  "query": "strong axial vibration at twice running speed",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 11
+ },
+ {
+  "query": "when should an alert be raised compared with the baseline reading",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 18
+ },
+ {
+  "query": "housing is above 75 degrees and kurtosis above 8 what now",
+  "target_source": "General_Condition_Monitoring_Std_ISO10816.pdf",
+  "target_page": 18
+ },
+ {
+  "query": "how do cracks below the surface turn into spalls",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 4
+ },
+ {
+  "query": "damage from reaching the end of rated fatigue life",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 4
+ },
+ {
+  "query": "grey frosted look on the raceway",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 12
+ },
+ {
+  "query": "oil film too thin so metal surfaces touch",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 12
+ },
+ {
+  "query": "sand and dirt scratching grooves in the bearing",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 23
+ },
+ {
+  "query": "balls skidding instead of rolling under light load",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 23
+ },
+ {
+  "query": "rust marks inside a bearing that was not running",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 35
+ },
+ {
+  "query": "reddish brown dents after transport",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 35
+ },
+ {
+  "query": "how soon must a bearing with outer ring flaking be replaced",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 45
+ },
+ {
+  "query": "housing bore pinching the outer ring",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 45
+ },
+ {
+  "query": "inner ring has been spinning on the shaft how to repair",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 46
+ },
+ {
+  "query": "corrective steps after confirming an inner raceway defect",
+  "target_source": "ISO_15243_rolling_bearings_damage.pdf",
+  "target_page": 46
+ },
+ {
+  "query": "how much grease should I put in the housing",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 6
+ },
+ {
+  "query": "how often to regrease a motor running all the time",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 6
+ },
+ {
+  "query": "what does a dry bearing sound like",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 15
+ },
+ {
+  "query": "clicking noise that changes with motor speed",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 15
+ },
+ {
+  "query": "should I clean the old bearing before examining it",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 28
+ },
+ {
+  "query": "running track is off centre what load does that mean",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 28
+ },
+ {
+  "query": "inverter driven motor with ridges on the raceway",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 36
+ },
+ {
+  "query": "how to stop stray current passing through bearings",
+  "target_source": "NSK_bearing_maintenance_handbook.pdf",
+  "target_page": 36
+ },
+ {
+  "query": "number of balls and pitch diameter of the 6205",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 8
+ },
+ {
+  "query": "formula multipliers for bearing fault frequencies from shaft speed",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 8
+ },
+ {
+  "query": "spectrum signs of a defect on the stationary ring",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 12
+ },
+ {
+  "query": "which grease type to use when an outer ring defect is suspected",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 12
+ },
+ {
+  "query": "why does the impact amplitude rise and fall once per revolution",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 18
+ },
+ {
+  "query": "correct shaft fit tolerance for the inner ring",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 18
+ },
+ {
+  "query": "is a damaged ball dangerous for the cage",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 24
+ },
+ {
+  "query": "what to trend daily for a rolling element defect",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 24
+ },
+ {
+  "query": "can I use a torch to heat a bearing before fitting",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 38
+ },
+ {
+  "query": "where to apply force when pressing a bearing on",
+  "target_source": "SKF_bearing_fault_analysis_guide.pdf",
+  "target_page": 38
+ }
+]

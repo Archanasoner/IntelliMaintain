@@ -25,7 +25,8 @@ from schemas import Diagnosis, AgentResult
 import agent.orchestrator
 importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
-from agent.tools import ML_LOAD_ERROR
+from agent.tools import ML_LOAD_ERROR, fault_frequency_calc
+from ml.envelope import envelope_spectrum
 from ml.stream_feeder import stream_generator, load_vibration_series, DEFAULT_SAMPLES_DIR
 from ml.edge_detector import process_edge_window
 from rag.retriever import get_retriever
@@ -462,7 +463,7 @@ engine_mode = st.sidebar.radio(
 )
 use_fast_mode = "Edge Diagnostic" in engine_mode
 
-edge_threshold = st.sidebar.slider("Anomaly Kurtosis Limit (ISO Threshold)", min_value=3.5, max_value=7.0, value=4.5, step=0.1)
+edge_threshold = st.sidebar.slider("Kurtosis Display Limit", min_value=3.5, max_value=7.0, value=4.5, step=0.1)
 
 
 # ==============================================================================
@@ -485,7 +486,7 @@ def render_top_header(title: str, subtitle: str):
 if app_mode == "Real-Time Telemetry Acquisition":
     render_top_header(
         title="Asset Telemetry Monitoring & Supervisory Copilot",
-        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Sampling: 12,000 Hz | Standards: ISO 15243 & ISO 10816-3"
+        subtitle="Monitored Asset: Reliance 2.0 HP Electric Motor | Transducer: Drive-End Piezoelectric Accelerometer | Demo feeds: simulated signals | Standards: ISO 15243 & ISO 10816-3"
     )
 
     # Blind Protocol Notice
@@ -545,6 +546,10 @@ Input channels provide raw acceleration signals without prior classification lab
         for w_idx in range(12):
             w_num, window, t_sec = next(stream_gen)
             edge_res = process_edge_window(window, fs=fs)
+            # The fault-tone check needs about 0.2 s of signal, which is more than one window at high sampling rates
+            seg_len = min(len(series), max(len(window), int(0.2 * fs)))
+            seg_start = min(int(round(t_sec * fs)), len(series) - seg_len)
+            segment = series[seg_start:seg_start + seg_len] if len(series) >= len(window) else window
 
             # Update Metric Cards
             with metrics_placeholder.container():
@@ -554,14 +559,14 @@ Input channels provide raw acceleration signals without prior classification lab
                 with m1:
                     render_html(f"<div style='font-size:0.75rem; color:var(--text-secondary); font-weight:700;'>OPERATING STATE</div><span class='status-badge {status_color}'>{edge_res.status}</span>")
                 with m2:
-                    delta_label = "Exceeds Limit" if edge_res.features['kurtosis'] > edge_threshold else "Nominal"
-                    st.metric("Rolling Kurtosis", f"{edge_res.features['kurtosis']:.2f}", delta=delta_label, delta_color="inverse")
+                    delta_label = "High" if edge_res.features['kurtosis'] > edge_threshold else "OK"
+                    st.metric("Kurtosis", f"{edge_res.features['kurtosis']:.2f}", delta=delta_label, delta_color="inverse")
                 with m3:
-                    st.metric("Velocity Energy (RMS)", f"{edge_res.features['rms']:.3f} g")
+                    st.metric("RMS (g)", f"{edge_res.features['rms']:.3f}")
                 with m4:
-                    st.metric("Dominant Frequency", f"{edge_res.dominant_freq_hz} Hz")
+                    st.metric("Peak (Hz)", f"{edge_res.dominant_freq_hz:.0f}")
                 with m5:
-                    st.metric("Edge Processing Time", f"{edge_res.processing_ms:.1f} ms")
+                    st.metric("Time (ms)", f"{edge_res.processing_ms:.1f}")
 
             # High-Precision Matplotlib Plots
             if is_dark:
@@ -608,21 +613,27 @@ Input channels provide raw acceleration signals without prior classification lab
             for spine in ax1.spines.values():
                 spine.set_color(spine_color)
 
-            # High-Resolution FFT with Glow Fill
-            n = len(window)
-            fft_vals = np.abs(np.fft.rfft(window * np.hanning(n)))
-            freqs = np.fft.rfftfreq(n, d=1.0 / fs)
-            ax2.plot(freqs[:400], fft_vals[:400], color=fft_color, linewidth=1.0)
-            ax2.fill_between(freqs[:400], fft_vals[:400], color=fft_color, alpha=0.18)
-            
-            # Kinematic frequency indicators
-            rot_freq = shaft_rpm / 60.0
-            ax2.axvline(x=rot_freq, color=marker_1x, linestyle=":", linewidth=1.0, alpha=0.8, label=f"1X ({rot_freq:.1f} Hz)")
-            if edge_res.dominant_freq_hz > 50:
-                ax2.axvline(x=edge_res.dominant_freq_hz, color=marker_peak, linestyle="--", linewidth=1.0, alpha=0.8, label=f"Peak ({edge_res.dominant_freq_hz} Hz)")
+            # Envelope spectrum: this is where bearing fault tones appear
+            env_f, env_a = envelope_spectrum(segment, fs)
+            shown = env_f <= 400.0
+            ax2.plot(env_f[shown], env_a[shown], color=fft_color, linewidth=1.0)
+            ax2.fill_between(env_f[shown], env_a[shown], color=fft_color, alpha=0.18)
+            ax2.set_xlim(0, 400)
+            # Scale to the noise floor so a healthy signal does not look full of peaks
+            ax2.set_ylim(0, 1.1 * max(env_a[shown].max(), 10 * np.median(env_a[shown])))
+
+            # Expected fault frequencies for this shaft speed
+            fault_hz = fault_frequency_calc(rpm=shaft_rpm)
+            for name, hz, line_color in [
+                ("1X shaft", fault_hz["shaft_hz"], marker_1x),
+                ("BPFO outer", fault_hz["BPFO_hz"], marker_peak),
+                ("BPFI inner", fault_hz["BPFI_hz"], wave_color),
+                ("2x BSF ball", 2 * fault_hz["BSF_hz"], label_color),
+            ]:
+                ax2.axvline(x=hz, color=line_color, linestyle="--", linewidth=1.0, alpha=0.9, label=f"{name} ({hz:.1f} Hz)")
             ax2.legend(loc="upper right", facecolor=legend_bg, edgecolor=legend_edge, fontsize=7, labelcolor=legend_text)
 
-            ax2.set_title("Discrete Fourier Transform Spectrum (0 - 400 Hz)", color=title_color, fontsize=9, loc="left", fontweight="bold")
+            ax2.set_title("Envelope Spectrum (0 - 400 Hz)", color=title_color, fontsize=9, loc="left", fontweight="bold")
             ax2.set_xlabel("Frequency (Hz)", color=label_color, fontsize=8)
             ax2.tick_params(colors=tick_color, labelsize=7)
             ax2.grid(True, color=grid_color, linestyle="--", linewidth=0.5)
@@ -641,7 +652,7 @@ Input channels provide raw acceleration signals without prior classification lab
                     render_html("""
 <div style="background-color: var(--accent-amber-bg); border: 1px solid var(--accent-amber); border-left: 4px solid var(--accent-amber); padding: 14px 20px; border-radius: 6px; margin-bottom: 18px;">
 <span style="font-weight:700; color:var(--accent-amber); font-size:0.85rem; letter-spacing:0.06em; text-transform:uppercase;">
-Threshold Exceeded Alert [ISO 10816-3 Zone C/D Trigger]
+Vibration Threshold Exceeded
 </span>
 <div style="color:var(--text-primary); font-size:0.88rem; margin-top:4px;">
 Sensor telemetry crossed statistical threshold limit. Generating grounded diagnostic advisory and maintenance protocol.
@@ -655,7 +666,7 @@ Sensor telemetry crossed statistical threshold limit. Generating grounded diagno
                         features=edge_res.features,
                         rpm=shaft_rpm,
                         config="C5",
-                        signal=window,
+                        signal=segment,
                         fs=fs,
                         fast_mode=use_fast_mode,
                     )

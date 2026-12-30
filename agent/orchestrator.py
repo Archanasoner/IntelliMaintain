@@ -438,7 +438,7 @@ def run_agent(
             )
             if envelope.status == "tone_found" and envelope.fault_class != fault:
                 warnings.append(
-                    f"CONFLICT: classifier says {fault}, but the signal has a {envelope.fault_class} tone at "
+                    f"CONFLICT: classifier says {fault}, but the signal shows {envelope.fault_class} impacts at "
                     f"{envelope.peak_hz} Hz ({envelope.expected_hz} Hz expected). Using {envelope.fault_class}; confirm on site."
                 )
                 fault = envelope.fault_class
@@ -526,6 +526,7 @@ def run_agent(
         llm_model=model_name,
         llm_latency_ms=round(llm_latency, 2),
         warnings_or_conflicts=warnings,
+        fault_class=fault,
     )
 
     return AgentResult(diagnosis=diagnosis, trace=trace)

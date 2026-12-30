@@ -1,4 +1,5 @@
 """Run from the repository root:  python -m unittest discover tests"""
+import runpy
 import unittest
 from unittest import mock
 
@@ -60,6 +61,17 @@ class DiagnosisTests(unittest.TestCase):
         with mock.patch.object(tools, "real_ml_classify", None):
             res = diagnose(ws[0], fs)
         self.assertTrue(any("Random Forest model not used" in w for w in res.trace.warnings_or_conflicts))
+
+    def test_final_fault_is_recorded(self):
+        ws, fs = windows("outer_race_fault.csv")
+        self.assertEqual(diagnose(ws[0], fs).trace.fault_class, "outer_race")
+        self.assertIsNone(diagnose(ws[0], fs, config="C1").trace.fault_class)
+
+    def test_h4_script_reports_no_result_without_an_llm(self):
+        with mock.patch("agent.llm.call_llm", return_value=("", "mock", "none", 0.0)):
+            with self.assertRaises(SystemExit) as stop:
+                runpy.run_module("agent.test_stress_h4")
+        self.assertIn("NO RESULT", str(stop.exception))
 
 
 if __name__ == "__main__":
