@@ -225,8 +225,9 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
 ### 6.3 Multi-Provider LLM Wrapper (`agent/llm.py`)
 * Connects to **Google Gemini API** (`gemini-3.5-flash-lite` by default) via the official `google-genai` SDK using a free API key from Google AI Studio.
 * Configured strictly with `temperature=0.0` for deterministic, scientifically reproducible academic outputs.
-* Contains a Windows-specific IPv4 networking patch that prevents the system from hanging on unrouted IPv6 DNS lookups.
-* Includes an automated **Mock Mode** fallback so the system can run offline during testing.
+* Tries up to three stable Gemini models if one is busy or out of quota.
+* If Gemini does not answer, the local rules write the report and the app says so. It never presents that report as Gemini's.
+* Citations in a Gemini report are checked against the retrieved pages, and any that do not match are flagged.
 
 ### 6.4 The Bounded Orchestrator (`agent/orchestrator.py`)
 * Guarantees bounded autonomy with a hard limit of `MAX_STEPS = 5` to prevent infinite tool loops.
@@ -239,13 +240,13 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
   * `C4`: Basic RAG + ML classifier.
   * `C5`: Full System (Agent + Hybrid RAG + ML + Kinematics + Traces).
 
-### 6.5 Prompt Guardrails & The H4 Stress-Test (`agent/test_stress_h4.py`)
+### 6.5 Prompt Guardrails & The H4 Stress-Test (`eval/run_h4_llm.py`)
 * **Grounded-or-Silent:** If documents lack proof, the LLM must state "insufficient documentation" rather than inventing maintenance protocols.
 * **Mandatory Citations:** Every claim must reference `[source, p.page]`.
 * **Hypothesis H4 Safeguard:**
   * We forced 1,500 wrong labels on real CWRU signals. Without the signal check (C3, C4) all of them reached the final answer. With it (C5), 26.6% were corrected, and it never raised a false conflict on a correct label.
   * It only works when the fault frequency is visible in the signal, which was true for 3 of the 9 faulty 3 HP recordings.
-  * The LLM version of this test (`agent/test_stress_h4.py`) has not been run with a live model yet, so do not claim a result for it.
+  * With Gemini (`eval/run_h4_llm.py`), 9 wrong labels were given on three easy recordings. Told to trust the classifier, it gave the right diagnosis 0 times out of 9. Told to cross-check, 9 out of 9. This is a small test.
 
 ---
 
@@ -260,14 +261,14 @@ To ensure the 4 teammates can work in parallel without breaking each other's cod
 **Your Answer:**
 > *"We cannot guarantee it, but we reduce the risk in four ways:
 > 1. Prompt Constraints: 'Grounded or Silent' rule with temperature 0.0.
-> 2. Citations: the local engine copies its actions from retrieved manual pages and cites the PDF page. LLM citations are requested but not checked automatically yet.
+> 2. Citations: the local engine copies its actions from retrieved manual pages and cites the PDF page. Citations in Gemini reports are checked against the retrieved pages and flagged if they do not match.
 > 3. Physics Cross-Verification (H4): The agent cross-checks ML predictions against calculated kinematics frequencies to detect contradictions.
 > 4. Human-in-the-Loop: The output is strictly advisory—an engineer on the Streamlit dashboard must review and approve the recommended actions before any work order is created."*
 
 ### Q3: "What is your team's core academic research contribution?"
 **Your Answer:**
 > *"Rather than just building a demo, our core research contribution is a **controlled 2x3 factorial ablation study** (C0 through C5). On unseen 3 HP recordings, the classifier configurations (C3 to C5) named the right condition for 91% of 0.2-second segments. Retrieval adds cited actions but does not change that accuracy.
-> For **Hypothesis H4**, we forced wrong classifier labels: the signal check corrected 26.6% of them with no false conflicts. We have not yet measured the quality of LLM explanations."*
+> For **Hypothesis H4**, we forced wrong classifier labels: the signal check corrected 26.6% of them with no false conflicts. With Gemini, the cross-check instruction raised correct diagnoses from 0 of 9 to 9 of 9 in a small test."*
 
 ### Q4: "Why did you choose the CWRU dataset?"
 **Your Answer:**

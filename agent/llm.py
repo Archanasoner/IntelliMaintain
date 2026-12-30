@@ -1,127 +1,126 @@
 """
-LLM wrapper supporting:
-1. Google Gemini API (GEMINI_API_KEY)
-2. Anthropic API (ANTHROPIC_API_KEY)
-3. MOCK Mode (deterministic fallback when no keys are set)
+Google Gemini connection for the optional LLM reports.
 
-Configurable via environment variables:
-- GEMINI_API_KEY
-- ANTHROPIC_API_KEY
-- IM_MODEL (default: gemini-3.1-flash-lite or gemini-3.8-flash)
-- IM_LLM_PROVIDER ("gemini", "anthropic", or "auto")
+Put your key in a file called .env in the project folder (git ignores it):
+    GEMINI_API_KEY=your_key
+    IM_MODEL=gemini-3.8-flash      # optional, to try another model first
+
+Test the connection with:  python -m agent.check_gemini
 """
-import os
-import time
 import json
+import os
 import re
 import socket
-from typing import Tuple, Dict, Any, Optional
+import time
+from pathlib import Path
+from typing import Dict, NamedTuple
 
-# Force IPv4 preference on Windows to prevent IPv6 TCP timeout delays
-_orig_getaddrinfo = socket.getaddrinfo
-def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
-    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
-socket.getaddrinfo = _ipv4_getaddrinfo
+from dotenv import load_dotenv
+from pydantic import BaseModel
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-CANDIDATE_GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
-DEFAULT_ANTHROPIC_MODEL = "claude-3-5-sonnet-latest"
+# Stable models, tried in this order. The free quota is counted per model, so a busy one is skipped.
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"]
+TIMEOUT_MS = 40_000
+
+# Use IPv4: some networks announce IPv6 but drop it, which makes every call hang
+_getaddrinfo = socket.getaddrinfo
 
 
-def call_llm(system: str, user: str) -> Tuple[str, str, str, float]:
-    """
-    Calls the configured LLM with temperature 0.0 for deterministic outputs.
-    Returns: (response_text, provider, model_name, latency_ms)
-    """
-    preferred_provider = os.getenv("IM_LLM_PROVIDER", "auto").lower()
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    anthropic_key = os.getenv("ANTHROPIC_API_KEY")
+def _ipv4_getaddrinfo(host, port, family=0, *args, **kwargs):
+    return _getaddrinfo(host, port, socket.AF_INET, *args, **kwargs)
 
-    start_time = time.perf_counter()
 
-    # 1. Try Gemini
-    if (preferred_provider in ("auto", "gemini")) and gemini_key:
-        from google import genai
-        from google.genai import types
+class LLMResult(NamedTuple):
+    text: str                 # "" when no model answered
+    provider: str             # "gemini" or "none"
+    model: str
+    latency_ms: float
+    error: str = ""           # why there is no answer
 
-        model_env = os.getenv("IM_MODEL", DEFAULT_GEMINI_MODEL)
-        models_to_try = [model_env] + [m for m in CANDIDATE_GEMINI_MODELS if m != model_env]
 
-        client = genai.Client(
-            api_key=gemini_key,
-            http_options=types.HttpOptions(timeout=12000),
-        )
+class ReportFields(BaseModel):
+    """The answer format Gemini must follow."""
+    diagnosis: str
+    sensor_evidence: str
+    recommended_actions: str
+    uncertainty: str
+    human_should_verify: str
 
-        for model_name in models_to_try:
+
+def api_key() -> str:
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+    return key.strip().strip("'\"")
+
+
+def _explain(error: Exception) -> str:
+    """A short reason a person can act on. Never includes the key."""
+    code = getattr(error, "code", None)
+    text = str(error)
+    if code in (401, 403) or "API key" in text or "API_KEY" in text:
+        return "Google rejected the API key. Create a new one at https://aistudio.google.com/apikey"
+    if code == 429:
+        return "free quota used up; wait a minute, or until tomorrow if it was the daily limit"
+    if code == 404:
+        return "model not available to this key"
+    if code and code >= 500:
+        return "Google's server is busy; try again shortly"
+    if code:
+        return f"Google returned error {code}"
+    if "timed out" in text.lower() or "timeout" in type(error).__name__.lower():
+        return "no answer in time"
+    return f"could not connect ({type(error).__name__})"
+
+
+def call_llm(system: str, user: str) -> LLMResult:
+    """Asks Gemini for a JSON report. Never raises: check `text` and `error`."""
+    start = time.perf_counter()
+    elapsed = lambda: round((time.perf_counter() - start) * 1000.0, 2)
+    key = api_key()
+    if not key:
+        return LLMResult("", "none", "none", 0.0, "no GEMINI_API_KEY found in the .env file")
+
+    from google import genai
+    from google.genai import types
+
+    first = os.getenv("IM_MODEL", "").strip()
+    models = ([first] if first else []) + [m for m in GEMINI_MODELS if m != first]
+    reasons = []
+    socket.getaddrinfo = _ipv4_getaddrinfo
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
+        config = types.GenerateContentConfig(system_instruction=system, temperature=0.0,
+                                             response_mime_type="application/json", response_schema=ReportFields)
+        for model in models:
             try:
-                print(f"[LLM] Synthesizing diagnostic explanation with Gemini ({model_name})...", flush=True)
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=user,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system,
-                        temperature=0.0,
-                    ),
-                )
-                elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-                print(f"[LLM] Gemini response received successfully in {elapsed_ms:.0f} ms.", flush=True)
-                return (resp.text or "", "gemini", model_name, round(elapsed_ms, 2))
+                text = client.models.generate_content(model=model, contents=user, config=config).text or ""
+                parse_json(text)
+                return LLMResult(text, "gemini", model, elapsed())
+            except ValueError:
+                reasons.append(f"{model}: the answer was empty or not in the requested format")
             except Exception as e:
-                err_msg = str(e)
-                print(f"[LLM Warning] Model '{model_name}' encountered: {err_msg[:120]}...", flush=True)
-                if "404" in err_msg or "503" in err_msg or "not found" in err_msg.lower():
-                    # Try next candidate model
-                    continue
-                else:
-                    break
-
-    # 2. Try Anthropic
-    if (preferred_provider in ("auto", "anthropic")) and anthropic_key:
-        try:
-            import anthropic
-
-            model_name = os.getenv("IM_MODEL", DEFAULT_ANTHROPIC_MODEL)
-            client = anthropic.Anthropic(api_key=anthropic_key)
-            resp = client.messages.create(
-                model=model_name,
-                max_tokens=1500,
-                temperature=0.0,
-                system=system,
-                messages=[{"role": "user", "content": user}],
-            )
-            raw = "".join(b.text for b in resp.content if b.type == "text")
-            elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-            return (raw, "anthropic", model_name, round(elapsed_ms, 2))
-        except Exception as e:
-            print(f"[LLM Warning] Anthropic call failed: {e}", flush=True)
-
-    # 3. Fallback to Mock
-    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-    return ("", "mock", "deterministic-mock-v1", round(elapsed_ms, 2))
+                reasons.append(f"{model}: {_explain(e)}")
+                if getattr(e, "code", None) not in (404, 429, 500, 502, 503, 504):
+                    break  # another model would fail the same way
+    finally:
+        socket.getaddrinfo = _getaddrinfo
+    return LLMResult("", "none", "none", elapsed(), "; ".join(reasons))
 
 
-def parse_json(text: str) -> dict:
-    """Robustly extract and parse JSON from LLM output."""
-    if not text:
-        raise ValueError("Empty response string")
-    cleaned = text.strip()
-
-    # Remove markdown code blocks if present
-    if "```" in cleaned:
-        match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned)
-        if match:
-            cleaned = match.group(1).strip()
-
-    # Find enclosing brackets if extraneous text exists
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        cleaned = cleaned[start : end + 1]
-
-    return json.loads(cleaned)
+def parse_json(text: str) -> Dict[str, str]:
+    """Reads the report from an LLM answer. Raises ValueError if it is not usable."""
+    cleaned = (text or "").strip()
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError("no JSON object in the answer")
+    data = json.loads(cleaned[start:end + 1])
+    report = {}
+    for field in ReportFields.model_fields:
+        value = data.get(field)
+        if isinstance(value, list):
+            value = "\n".join(f"{i}. {re.sub(r'^[0-9]+[.)] *', '', str(v))}" for i, v in enumerate(value, 1))
+        if not value or not str(value).strip():
+            raise ValueError(f"'{field}' is missing")
+        report[field] = str(value).strip()
+    return report

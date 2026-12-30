@@ -24,6 +24,7 @@ from schemas import Diagnosis, AgentResult
 import agent.orchestrator
 importlib.reload(agent.orchestrator)
 from agent.orchestrator import run_agent
+from agent.llm import api_key
 from app.alarm import alarm_html
 from agent.tools import ML_LOAD_ERROR, fault_frequency_calc
 from ml.envelope import envelope_spectrum
@@ -471,6 +472,11 @@ except FileNotFoundError as e:
     st.stop()
 
 use_fast_mode = "Edge Diagnostic" in engine_mode
+if not use_fast_mode:
+    if api_key():
+        st.sidebar.caption("Gemini writes the report. It takes a few seconds and uses your free quota.")
+    else:
+        st.sidebar.warning("No Gemini key found. Add GEMINI_API_KEY=your_key to a file called .env in the project folder, then restart.")
 
 alarm_on = st.sidebar.toggle("Alarm Sound", value=True, help="Beeps when a fault is detected: fast for CRITICAL, slow for WARNING.")
 if st.sidebar.button("Test Alarm Sound"):
@@ -702,6 +708,10 @@ Sensor telemetry crossed statistical threshold limit. Generating grounded diagno
                     diag = agent_res.diagnosis
                     trace = agent_res.trace
 
+                    for w in trace.warnings_or_conflicts:
+                        if w.startswith("Gemini"):
+                            st.warning(w)
+
                     # Advisory Layout (Cards)
                     render_html("<div style='font-size:1.15rem; font-weight:700; color:var(--text-primary); letter-spacing:0.04em; margin-bottom:12px;'>DIAGNOSTIC ADVISORY REPORT</div>")
                     
@@ -725,7 +735,7 @@ Sensor telemetry crossed statistical threshold limit. Generating grounded diagno
 {diag.uncertainty}
 </div>
 <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); font-family: monospace;">
-Engine: {trace.llm_provider} | Response: {agent_dur:.0f} ms
+Report written by: {'Gemini (' + trace.llm_model + ')' if trace.llm_provider == 'gemini' else 'local rules'} | Response: {agent_dur:.0f} ms
 </div>
 </div>
 """)
@@ -875,6 +885,10 @@ elif app_mode == "Controlled Factorial Ablation (C0-C5)":
             )
 
         st.markdown(f"#### Evaluation Output: Configuration {cfg_code}")
+        st.caption("Report written by: " + (f"Gemini ({res.trace.llm_model})" if res.trace.llm_provider == "gemini" else "local rules"))
+        for w in res.trace.warnings_or_conflicts:
+            if w.startswith("Gemini"):
+                st.warning(w)
         
         render_html(f"""
 <div class="section-card">

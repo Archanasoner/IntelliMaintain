@@ -98,6 +98,30 @@ def retrieve_for_advice(query: str, mode: str, k: int = 3, prefer_advice: bool =
     return sorted(found, key=lambda e: not manual_instructions(e.text))[:k]
 
 
+def name_citations(report: Dict[str, str], evidence: List[EvidenceChunk]) -> Dict[str, str]:
+    """Gemini often cites "[1, p.27]" or "[1]", using our list numbers. Writes the document name instead."""
+    def named(match):
+        n, page = int(match.group(1)), match.group(2)
+        if not 1 <= n <= len(evidence):
+            return match.group(0)
+        return f"{evidence[n - 1].source}, p.{page or evidence[n - 1].page}"
+
+    def rewrite(bracket):
+        # One bracket can hold several citations: "[1, p.27, 2, p.64]"
+        inner = bracket.group(1)
+        if not re.fullmatch(r"\s*\d{1,2}(\s*,\s*p(age|\.)?\s*\d+)?(\s*[,;]\s*\d{1,2}(\s*,\s*p(age|\.)?\s*\d+)?)*\s*", inner):
+            return bracket.group(0)
+        return "[" + re.sub(r"(?<![\w.])(\d{1,2})(?:\s*,\s*p(?:age|\.)?\s*(\d+))?(?!\w)", named, inner) + "]"
+    return {k: re.sub(r"\[([^\[\]]*)\]", rewrite, v) for k, v in report.items()}
+
+
+def unverified_citations(text: str, evidence: List[EvidenceChunk]) -> List[str]:
+    """Citations in the text, such as [Manual.pdf, p.7], that do not match a retrieved page."""
+    retrieved = {(e.source.lower(), e.page) for e in evidence}
+    cited = re.findall(r"([\w.\-]+\.pdf)\s*,\s*p(?:age|\.)?\s*(\d+)", text, re.I)
+    return sorted({f"{source} p.{page}" for source, page in cited if (source.lower(), int(page)) not in retrieved})
+
+
 def healthy_advice(evidence: List[EvidenceChunk]) -> str:
     return ("No repair is indicated. Keep monitoring noise, vibration, temperature and lubricant condition; "
             f"background reading: [{evidence[0].source}, p.{evidence[0].page}]")
@@ -384,7 +408,7 @@ def run_agent(
     Executes the IntelliMaintain agent under the specified ablation configuration (C0 - C5).
     - fast_mode=True: Sub-millisecond instant synthesis (< 50ms) using dynamic grounded domain engine.
     - signal / fs: raw vibration window and its sampling rate in Hz. C5 needs both for the fault-tone check.
-    - fast_mode=False: Queries live cloud Gemini LLM (falls back gracefully to grounded domain engine on timeout).
+    - fast_mode=False: Asks Gemini to write the report. If that fails, the local rules write it and a warning says so.
     """
     config = config.upper()
     valid_configs = {"C0", "C1", "C2", "C3", "C4", "C5"}
@@ -525,15 +549,22 @@ def run_agent(
             user_prompt = build_c4_c5_prompt(question, features, rpm, classify_res, {}, evidence, is_full_agent=False)
         else:
             user_prompt = build_c4_c5_prompt(question, features, rpm, classify_res, freqs or {}, evidence, is_full_agent=True,
-                observed_peaks_hz=[envelope.peak_hz] if envelope and envelope.peak_hz else None)
+                                             signal_check=envelope.note if envelope else "Not run: no raw signal.", conclusion=fault)
 
-        raw_llm_out, provider, model_name, llm_latency = call_llm(SYSTEM_PROMPT, user_prompt)
-        if raw_llm_out:
-            try:
-                parsed = parse_json(raw_llm_out)
-            except Exception:
-                parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question, fault=fault, envelope=envelope)
+        answer = call_llm(SYSTEM_PROMPT, user_prompt)
+        llm_latency = answer.latency_ms
+        if answer.text:
+            provider, model_name = answer.provider, answer.model
+            parsed = name_citations(parse_json(answer.text), evidence)
+            bad = unverified_citations(" ".join(parsed.values()), evidence)
+            if bad:
+                warnings.append(f"Gemini cited pages that were not retrieved: {', '.join(bad)}. Do not rely on them.")
+            if warnings:
+                parsed["uncertainty"] += f" System warnings: {' '.join(warnings)}"
         else:
+            # Say so plainly: this report must never look as if Gemini wrote it
+            provider, model_name = "edge-expert-engine", "instant-domain-synthesizer-v2"
+            warnings.append(f"Gemini was not used ({answer.error}). This report was written by the local rules.")
             parsed = _synthesize_expert_advisory(config, classify_res, freqs, evidence, warnings, features, question=question, fault=fault, envelope=envelope)
 
     diagnosis = Diagnosis(

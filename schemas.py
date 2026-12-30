@@ -40,7 +40,7 @@ class AgentTrace(BaseModel):
     steps_taken: int
     max_steps: int = 5
     tools_called: List[ToolCallRecord] = Field(default_factory=list)
-    llm_provider: str                          # "gemini", "anthropic", "mock"
+    llm_provider: str                          # "gemini" or "edge-expert-engine" (local rules)
     llm_model: str
     llm_latency_ms: float = 0.0
     warnings_or_conflicts: List[str] = Field(default_factory=list)
